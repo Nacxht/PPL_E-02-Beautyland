@@ -237,6 +237,7 @@ $clientKey = \Midtrans\Config::$clientKey;
     <form action="proses_pembayaran.php" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan transaksi ini? Stok yang direservasi akan dilepaskan.');">
         <input type="hidden" name="id_transaksi" value="<?= $id_transaksi ?>">
         <input type="hidden" name="action" value="cancel">
+        <input type="hidden" name="redirect_to" value="pesanan_user.php?status=cancelled">
         <button type="submit" class="btn-cancel">Batalkan Pesanan</button>
     </form>
 </div>

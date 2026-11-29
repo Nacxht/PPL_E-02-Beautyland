@@ -11,10 +11,39 @@ require_once __DIR__ . '/../includes/conn.php';
 require_once __DIR__ . '/../includes/stock_reservation.php';
 expire_stale_reservations($conn);
 
-$id_pelanggan = $_SESSION['id_pelanggan'];
+$id_pelanggan = (int)$_SESSION['id_pelanggan'];
 
-// Ambil riwayat pesanan pelanggan ini
-$query = mysqli_query($conn, "SELECT * FROM transaksi WHERE id_pelanggan = '$id_pelanggan' ORDER BY tgl_transaksi DESC");
+$filter_status = trim($_GET['filter'] ?? '');
+$search = trim($_GET['search'] ?? '');
+
+$sql = "SELECT * FROM transaksi WHERE id_pelanggan = ?";
+$params = [$id_pelanggan];
+$types = "i";
+
+if ($filter_status === 'menunggu') {
+    $sql .= " AND (status_pembayaran LIKE '%menunggu%' OR status_pembayaran LIKE '%belum%' OR status_pembayaran IS NULL)";
+} elseif ($filter_status === 'lunas') {
+    $sql .= " AND status_pembayaran LIKE '%lunas%'";
+} elseif ($filter_status === 'dibatalkan' || $filter_status === 'batal') {
+    $sql .= " AND (status_pembayaran LIKE '%batal%' OR status_pembayaran LIKE '%dibatalkan%')";
+}
+
+if ($search !== '') {
+    $sql .= " AND (id_transaksi LIKE ? OR CONCAT('TRX-00', id_transaksi) LIKE ? OR metode_pembayaran LIKE ? OR kode_pembayaran LIKE ?)";
+    $like_search = '%' . $search . '%';
+    $params[] = $like_search;
+    $params[] = $like_search;
+    $params[] = $like_search;
+    $params[] = $like_search;
+    $types .= "ssss";
+}
+
+$sql .= " ORDER BY tgl_transaksi DESC";
+
+$stmt = $conn->prepare($sql);
+$stmt->bind_param($types, ...$params);
+$stmt->execute();
+$query = $stmt->get_result();
 ?>
 
 <!DOCTYPE html>
@@ -31,9 +60,79 @@ $query = mysqli_query($conn, "SELECT * FROM transaksi WHERE id_pelanggan = '$id_
   <style>
     body { font-family: 'DM Sans', sans-serif; background-color: #fbf6f8; display: flex; }
     .main { flex: 1; padding: 40px; height: 100vh; overflow-y: auto; }
-    .topbar-modern { margin-bottom: 35px; }
+    .topbar-modern {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      gap: 20px;
+    }
     .header-text h1 { font-family: 'Playfair Display', serif; font-size: 28px; color: #1a0a12; margin-bottom: 6px; }
     .header-text p { color: #8a6070; font-size: 14px; }
+
+    .search-form {
+      display: flex;
+      align-items: center;
+      background: white;
+      border-radius: 16px;
+      padding: 6px;
+      width: 320px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+      border: 1px solid rgba(240, 221, 229, 0.6);
+    }
+    .search-form input {
+      flex: 1;
+      border: none;
+      outline: none;
+      padding: 10px 14px;
+      font-size: 14px;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      color: #1a0a12;
+    }
+    .search-form button {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 12px;
+      background: #ff4f81;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .search-form button:hover {
+      background: #e63e6f;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 25px;
+      flex-wrap: wrap;
+    }
+    .tab-item {
+      padding: 10px 20px;
+      border-radius: 14px;
+      background: white;
+      color: #8a6070;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid rgba(240, 221, 229, 0.6);
+      transition: 0.2s;
+    }
+    .tab-item:hover {
+      background: #fff0f5;
+      color: #ff4f81;
+      border-color: #ffccd9;
+    }
+    .tab-item.active {
+      background: #ff4f81;
+      color: white;
+      border-color: #ff4f81;
+      box-shadow: 0 4px 12px rgba(255, 79, 129, 0.25);
+    }
 
     .card-box {
       background: white;
@@ -113,6 +212,20 @@ $query = mysqli_query($conn, "SELECT * FROM transaksi WHERE id_pelanggan = '$id_
         <h1>Pesanan Saya</h1>
         <p>Pantau status transaksi dan riwayat belanja kamu di sini 🛍️</p>
       </div>
+      <form method="GET" class="search-form">
+        <?php if (!empty($filter_status)): ?>
+          <input type="hidden" name="filter" value="<?= htmlspecialchars($filter_status); ?>">
+        <?php endif; ?>
+        <input type="text" name="search" placeholder="Cari ID transaksi..." value="<?= htmlspecialchars($search); ?>">
+        <button type="submit">🔍</button>
+      </form>
+    </div>
+
+    <div class="filter-tabs">
+      <a href="pesanan_user.php<?= !empty($search) ? '?search=' . urlencode($search) : '' ?>" class="tab-item <?= $filter_status === '' ? 'active' : '' ?>">Semua</a>
+      <a href="pesanan_user.php?filter=menunggu<?= !empty($search) ? '&search=' . urlencode($search) : '' ?>" class="tab-item <?= $filter_status === 'menunggu' ? 'active' : '' ?>">Menunggu Pembayaran</a>
+      <a href="pesanan_user.php?filter=lunas<?= !empty($search) ? '&search=' . urlencode($search) : '' ?>" class="tab-item <?= $filter_status === 'lunas' ? 'active' : '' ?>">Lunas</a>
+      <a href="pesanan_user.php?filter=dibatalkan<?= !empty($search) ? '&search=' . urlencode($search) : '' ?>" class="tab-item <?= ($filter_status === 'dibatalkan' || $filter_status === 'batal') ? 'active' : '' ?>">Dibatalkan</a>
     </div>
 
     <?php if (isset($_GET['status'])): ?>
@@ -189,6 +302,7 @@ $query = mysqli_query($conn, "SELECT * FROM transaksi WHERE id_pelanggan = '$id_
                       echo "<form action='proses_pembayaran.php' method='POST' style='display:inline;' onsubmit=\"return confirm('Yakin membatalkan transaksi ini? Stok yang direservasi akan dilepaskan.');\">";
                       echo "<input type='hidden' name='id_transaksi' value='{$row['id_transaksi']}'>";
                       echo "<input type='hidden' name='action' value='cancel'>";
+                      echo "<input type='hidden' name='redirect_to' value='pesanan_user.php?status=cancelled'>";
                       echo "<button type='submit' class='btn-action-cancel'>Batal</button>";
                       echo "</form>";
                   }
@@ -202,7 +316,8 @@ $query = mysqli_query($conn, "SELECT * FROM transaksi WHERE id_pelanggan = '$id_
               echo "</tr>";
           }
           } else {
-            echo "<tr><td colspan='6' style='text-align:center; padding:40px; color:#888;'>Kamu belum pernah melakukan pesanan. <br><br> <a href='" . BASE_URL . "/pelanggan/produk_user.php' style='color:#ff4f81; text-decoration:none; font-weight:600;'>Mulai Belanja</a></td></tr>";
+            $pesan_kosong = (!empty($filter_status) || !empty($search)) ? 'Tidak ada pesanan yang sesuai filter pencarian.' : 'Kamu belum pernah melakukan pesanan.';
+            echo "<tr><td colspan='6' style='text-align:center; padding:40px; color:#888;'>{$pesan_kosong} <br><br> <a href='" . BASE_URL . "/pelanggan/produk_user.php' style='color:#ff4f81; text-decoration:none; font-weight:600;'>Mulai Belanja</a></td></tr>";
           }
           ?>
         </tbody>

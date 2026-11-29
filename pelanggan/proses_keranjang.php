@@ -14,7 +14,7 @@ $cek_stok = mysqli_query($conn, "SELECT stok FROM produk WHERE id_produk='$id_pr
 $p = mysqli_fetch_assoc($cek_stok);
 
 if($p['stok'] <= 0) {
-    echo "<script>alert('Produk habis!'); window.location='keranjang.php';</script>";
+    echo "<script>alert('Produk habis!'); window.location='produk_user.php';</script>";
     exit;
 }
 

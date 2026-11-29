@@ -73,7 +73,8 @@ if (isset($_POST['action']) && $_POST['action'] === 'cancel') {
             }
         }
     }
-    header('Location: produk_user.php');
+    $redirect_url = !empty($_POST['redirect_to']) ? $_POST['redirect_to'] : 'pesanan_user.php?status=cancelled';
+    header('Location: ' . $redirect_url);
     exit;
 }
 
