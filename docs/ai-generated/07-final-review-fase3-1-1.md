@@ -3,9 +3,9 @@
 **Repository:** Beautyland (PHP Native, MySQLi, Midtrans Snap)  
 **Tanggal Audit:** 26 November 2026  
 **Dokumen Rujukan:**
-- `docs/ai-generated/audit-checkout-midtrans.md`
-- `docs/ai-generated/review-fase3-1.md`
-- `docs/ai-generated/fase3-1-1-hardening.md`  
+- `docs/ai-generated/01-audit-checkout-midtrans.md`
+- `docs/ai-generated/05-review-fase3-1.md`
+- `docs/ai-generated/06-fase3-1-1-hardening.md`  
 **File yang Diaudit:**
 - `pelanggan/create_snap_token.php`
 - `pelanggan/proses_checkout.php`

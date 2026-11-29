@@ -3,7 +3,7 @@
 **File yang diaudit:** `pelanggan/create_snap_token.php`  
 **Tanggal Audit:** 26 November 2026  
 **Referensi:**
-- `docs/ai-generated/audit-checkout-midtrans.md`
+- `docs/ai-generated/01-audit-checkout-midtrans.md`
 - `pelanggan/proses_checkout.php`
 - `pelanggan/proses_pembayaran.php`
 - `includes/midtrans.php`

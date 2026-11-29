@@ -1,7 +1,7 @@
 # Laporan Fase 3.1: Implementasi Backend Pembuatan Midtrans Snap Token
 
 **Tanggal:** 26 November 2026  
-**Referensi:** `docs/ai-generated/audit-checkout-midtrans.md` (Task 3.1)  
+**Referensi:** `docs/ai-generated/01-audit-checkout-midtrans.md` (Task 3.1)  
 **File yang dibuat:** `pelanggan/create_snap_token.php`  
 **Status:** Selesai, lolos pengecekan sintaks PHP (`php -l`), siap untuk integrasi frontend pada Fase 4.
 

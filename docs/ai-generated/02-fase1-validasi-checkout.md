@@ -1,7 +1,7 @@
 # Fase 1: Perbaikan Validasi Checkout
 
 **Tanggal:** 26 November 2026
-**Referensi:** `docs/ai-generated/audit-checkout-midtrans.md` bagian 9, Fase 1
+**Referensi:** `docs/ai-generated/01-audit-checkout-midtrans.md` bagian 9, Fase 1
 
 ---
 

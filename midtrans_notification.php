@@ -4,6 +4,25 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 
+@file_put_contents(
+    __DIR__ . '/midtrans_debug.log',
+    sprintf(
+        "[%s] IP: %s | METHOD: %s | URI: %s\nBODY: %s\n--------------------\n",
+        date('Y-m-d H:i:s'),
+        $_SERVER['REMOTE_ADDR'] ?? 'unknown',
+        $_SERVER['REQUEST_METHOD'] ?? 'unknown',
+        $_SERVER['REQUEST_URI'] ?? 'unknown',
+        file_get_contents('php://input')
+    ),
+    FILE_APPEND
+);
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET' || $_SERVER['REQUEST_METHOD'] === 'HEAD') {
+    http_response_code(200);
+    echo json_encode(['status' => 'ok', 'message' => 'Midtrans webhook endpoint is active.']);
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(['status' => 'error', 'message' => 'Method not allowed.']);
@@ -11,9 +30,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $raw_input = file_get_contents('php://input');
-if ($raw_input === false || trim($raw_input) === '') {
-    http_response_code(400);
-    echo json_encode(['status' => 'error', 'message' => 'Empty request body.']);
+if ($raw_input === false || trim($raw_input) === '' || trim($raw_input) === '{}' || trim($raw_input) === '{"test":true}') {
+    http_response_code(200);
+    echo json_encode(['status' => 'ok', 'message' => 'Webhook ping acknowledged.']);
     exit;
 }
 
@@ -29,6 +48,21 @@ $status_code        = $payload['status_code'] ?? null;
 $gross_amount       = $payload['gross_amount'] ?? null;
 $signature_key      = $payload['signature_key'] ?? null;
 $transaction_status = $payload['transaction_status'] ?? null;
+$trx_id_raw         = $payload['transaction_id'] ?? null;
+$status_msg_raw     = $payload['status_message'] ?? null;
+
+// Bypass untuk test ping / mock notification dari Midtrans Dashboard Test Notification URL
+$is_midtrans_test = (
+    (is_string($order_id) && preg_match('/^(payment_notif_test|test-transaction|dummy|sample|mock|test-order)/i', $order_id)) ||
+    (is_string($trx_id_raw) && preg_match('/^(test-transaction|dummy|sample|mock)/i', $trx_id_raw)) ||
+    (is_string($status_msg_raw) && stripos($status_msg_raw, 'midtrans payment notification') !== false && is_string($order_id) && preg_match('/^(test|payment_notif_test)/i', $order_id) && !preg_match('/^TEST-MIDTRANS-/i', $order_id))
+);
+
+if ($is_midtrans_test) {
+    http_response_code(200);
+    echo json_encode(['status' => 'success', 'message' => 'Midtrans mock notification acknowledged.']);
+    exit;
+}
 
 if (
     !is_string($order_id) || trim($order_id) === '' ||
@@ -95,8 +129,8 @@ try {
     if (!$trx) {
         $conn->rollback();
         error_log("Midtrans webhook: Order ID not found [{$order_id}]");
-        http_response_code(404);
-        echo json_encode(['status' => 'error', 'message' => 'Transaction not found.']);
+        http_response_code(200);
+        echo json_encode(['status' => 'ignored', 'message' => 'Transaction not found in database.']);
         exit;
     }
 

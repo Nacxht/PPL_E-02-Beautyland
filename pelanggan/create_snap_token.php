@@ -165,15 +165,33 @@ if (!isset($_SESSION['id_pelanggan'])) {
 
 $id_pelanggan = (int)$_SESSION['id_pelanggan'];
 
-// =============================================================================
-// 3. Validasi Session Pending Order & Kepemilikan (Ownership)
-// =============================================================================
 if (
     !isset($_SESSION['pending_order']) ||
     !is_array($_SESSION['pending_order']) ||
     empty($_SESSION['pending_order']['items']) ||
     !is_array($_SESSION['pending_order']['items'])
 ) {
+    $raw_input_data = json_decode(file_get_contents('php://input'), true);
+    $req_id_trx = isset($_POST['id_transaksi']) ? (int)$_POST['id_transaksi'] : (int)($raw_input_data['id_transaksi'] ?? 0);
+    if ($req_id_trx > 0) {
+        require_once __DIR__ . '/../includes/conn.php';
+        $stmt_find_existing = $conn->prepare("
+            SELECT id_transaksi, midtrans_order_id, snap_token, snap_status, snap_expires_at, total_harga, status_pembayaran, updated_at
+            FROM transaksi 
+            WHERE id_transaksi = ? AND id_pelanggan = ?
+        ");
+        if ($stmt_find_existing) {
+            $stmt_find_existing->bind_param("ii", $req_id_trx, $id_pelanggan);
+            $stmt_find_existing->execute();
+            $existing_trx = $stmt_find_existing->get_result()->fetch_assoc();
+            $stmt_find_existing->close();
+            if ($existing_trx) {
+                handle_existing_transaction_response($conn, $existing_trx);
+                exit;
+            }
+        }
+    }
+
     http_response_code(400);
     echo json_encode([
         'success' => false,

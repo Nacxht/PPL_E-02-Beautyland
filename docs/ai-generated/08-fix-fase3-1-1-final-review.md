@@ -2,7 +2,7 @@
 
 **Repository:** Beautyland (PHP Native, MySQLi, Midtrans Snap)  
 **Tanggal Perbaikan:** 26 November 2026  
-**Dokumen Rujukan:** `docs/ai-generated/final-review-fase3-1-1.md`  
+**Dokumen Rujukan:** `docs/ai-generated/07-final-review-fase3-1-1.md`  
 **File yang Dimodifikasi:** `pelanggan/create_snap_token.php`  
 **Status Keseluruhan:** **FIXED** (B-01: FIXED, W-01: FIXED, W-02: FIXED). Siap dilanjutkan ke Fase 3.2.
 
@@ -22,7 +22,7 @@ Berdasarkan hasil audit `final-review-fase3-1-1.md`, telah dilakukan perbaikan p
 | No | Path File | Aksi | Keterangan |
 |---|---|---|---|
 | 1 | `pelanggan/create_snap_token.php` | Modifikasi | Implementasi perbaikan B-01, W-01, dan W-02 dengan helper fungsi `handle_existing_transaction_response()`. |
-| 2 | `docs/ai-generated/fix-fase3-1-1-final-review.md` | Dibuat | Laporan verifikasi perbaikan teknis ini. |
+| 2 | `docs/ai-generated/08-fix-fase3-1-1-final-review.md` | Dibuat | Laporan verifikasi perbaikan teknis ini. |
 
 *Catatan: Tidak ada perubahan skema database, migrasi tambahan, perubahan file `.env`, maupun modifikasi pada file pembayaran manual.*
 

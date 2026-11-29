@@ -8,7 +8,7 @@ if(!isset($_SESSION['id_pelanggan'])){
 }
 
 $id_pelanggan = (int)$_SESSION['id_pelanggan'];
-$metode = "Transfer Bank";
+$metode = "Midtrans";
 
 if(!isset($_POST['id_produk']) || !is_array($_POST['id_produk']) || count($_POST['id_produk']) === 0){
     die("Checkout gagal: tidak ada produk yang dipilih.");

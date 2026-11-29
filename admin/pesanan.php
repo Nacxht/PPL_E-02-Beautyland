@@ -7,6 +7,8 @@ if (!isset($_SESSION['user']) || $_SESSION['role'] !== 'admin') {
 }
 
 require_once __DIR__ . '/../includes/conn.php';
+require_once __DIR__ . '/../includes/stock_reservation.php';
+expire_stale_reservations($conn);
 
 
 

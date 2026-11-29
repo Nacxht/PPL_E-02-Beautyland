@@ -4,8 +4,8 @@
 **Dokumen:** Final Technical Correction & Migration Readiness Report  
 **Tanggal:** 26 November 2026  
 **Dokumen Rujukan:**
-- `docs/ai-generated/analysis-fase3-2-webhook.md`
-- `docs/ai-generated/final-review-fase3-2-webhook.md`
+- `docs/ai-generated/12-analysis-fase3-2-webhook.md`
+- `docs/ai-generated/17-final-review-fase3-2-webhook.md`
 - `database/migrations/20261126_add_stock_reservations_and_checkout_idempotency.sql`
 - `admin/pengiriman.php`
 

@@ -645,3 +645,84 @@ function get_stock_reservations(mysqli $conn, int $id_transaksi): array
 
     return $rows;
 }
+
+function expire_stale_reservations(mysqli $conn): array
+{
+    $stmt_find = $conn->prepare("
+        SELECT id_transaksi 
+        FROM transaksi 
+        WHERE status_pembayaran = 'Menunggu Pembayaran' 
+          AND snap_expires_at IS NOT NULL 
+          AND snap_expires_at < NOW()
+    ");
+    if (!$stmt_find) {
+        return ['success' => false, 'expired_count' => 0, 'message' => 'Gagal menyiapkan kueri pencarian transaksi kedaluwarsa.'];
+    }
+
+    $stmt_find->execute();
+    $result = $stmt_find->get_result();
+    $expired_ids = [];
+    while ($row = $result->fetch_assoc()) {
+        $expired_ids[] = (int)$row['id_transaksi'];
+    }
+    $stmt_find->close();
+
+    $processed = 0;
+    $failed = 0;
+
+    foreach ($expired_ids as $id_trx) {
+        $conn->begin_transaction();
+        try {
+            $stmt_lock = $conn->prepare("
+                SELECT id_transaksi, status_pembayaran, snap_status 
+                FROM transaksi 
+                WHERE id_transaksi = ? 
+                FOR UPDATE
+            ");
+            if (!$stmt_lock) {
+                throw new RuntimeException("Gagal menyiapkan kueri lock transaksi [{$id_trx}].");
+            }
+            $stmt_lock->bind_param("i", $id_trx);
+            $stmt_lock->execute();
+            $trx = $stmt_lock->get_result()->fetch_assoc();
+            $stmt_lock->close();
+
+            if (!$trx || $trx['status_pembayaran'] !== 'Menunggu Pembayaran') {
+                $conn->rollback();
+                continue;
+            }
+
+            $rel = release_stock_reservation($conn, $id_trx, true);
+            if (!$rel['success']) {
+                throw new RuntimeException("Gagal melepaskan reservasi stok untuk transaksi [{$id_trx}]: " . ($rel['message'] ?? ''));
+            }
+
+            $stmt_up = $conn->prepare("
+                UPDATE transaksi 
+                SET status_pembayaran = 'Dibatalkan', snap_status = 'Kedaluwarsa' 
+                WHERE id_transaksi = ? AND status_pembayaran = 'Menunggu Pembayaran'
+            ");
+            if (!$stmt_up) {
+                throw new RuntimeException("Gagal menyiapkan kueri pembatalan transaksi [{$id_trx}].");
+            }
+            $stmt_up->bind_param("i", $id_trx);
+            $stmt_up->execute();
+            $stmt_up->close();
+
+            $conn->commit();
+            $processed++;
+        } catch (\Throwable $e) {
+            if ($conn instanceof mysqli && $conn->connect_errno === 0) {
+                $conn->rollback();
+            }
+            error_log("Gagal melakukan auto-expire untuk transaksi [{$id_trx}]: " . $e->getMessage());
+            $failed++;
+        }
+    }
+
+    return [
+        'success'       => true,
+        'expired_count' => $processed,
+        'failed_count'  => $failed
+    ];
+}

@@ -3,7 +3,7 @@
 **Repository:** Beautyland (PHP Native, MySQLi, Midtrans Snap)  
 **Tanggal Perbaikan:** 26 November 2026  
 **Dokumen Rujukan:**
-- `docs/ai-generated/final-concurrency-recovery-audit.md` (Temuan F-01)  
+- `docs/ai-generated/09-final-concurrency-recovery-audit.md` (Temuan F-01)  
 **File Utama yang Dimodifikasi:** `pelanggan/create_snap_token.php`  
 **Status Temuan F-01:** **FIXED**
 
@@ -27,7 +27,7 @@ Pembaruan dilakukan pada endpoint `pelanggan/create_snap_token.php`:
 | No | Path File | Aksi | Keterangan |
 |---|---|---|---|
 | 1 | `pelanggan/create_snap_token.php` | Modifikasi | Implementasi row-locking `FOR UPDATE`, conditional check terminal state, audit recording Snap Token, dan proteksi conditional UPDATE. |
-| 2 | `docs/ai-generated/fix-f01-late-snap-response.md` | Dibuat | Laporan analisis teknis dan verifikasi perbaikan F-01 ini. |
+| 2 | `docs/ai-generated/10-fix-f01-late-snap-response.md` | Dibuat | Laporan analisis teknis dan verifikasi perbaikan F-01 ini. |
 
 *Catatan: Tidak ada perubahan skema database, migrasi tambahan, perubahan `.env`, maupun modifikasi pada pembayaran manual.*
 

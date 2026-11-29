@@ -1,7 +1,7 @@
 # Laporan Perbaikan Lanjutan P1/P2 — Midtrans & Reservasi Stok
 
 **Branch:** `PPL-12`  
-**Dokumen:** `docs/ai-generated/fix-followup-fase3-2.md`  
+**Dokumen:** `docs/ai-generated/14-fix-followup-fase3-2.md`  
 **Tanggal:** 26 November 2026  
 **Status Audit:** Siap Diaudit Ulang
 

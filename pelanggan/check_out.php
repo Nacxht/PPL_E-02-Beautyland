@@ -530,7 +530,7 @@ foreach($items as $item){
 
                     <div class="summary-row">
                         <span>Metode Pembayaran</span>
-                        <span style="font-weight: 600; color: #1a0a12;">Transfer Bank</span>
+                        <span style="font-weight: 600; color: #ff4f81;">Midtrans (QRIS, VA, E-Wallet)</span>
                     </div>
 
                     <div class="total-row-box">
@@ -538,17 +538,15 @@ foreach($items as $item){
                         <span id="grandTotal" class="price-grand">Rp <?= number_format($total_bayar, 0, ',', '.'); ?></span>
                     </div>
 
-                    <!-- HIDDEN SYSTEM DATA -->
-                    <input type="hidden" name="metode_pembayaran" value="Transfer Bank">
+                    <input type="hidden" name="metode_pembayaran" value="Midtrans">
                     <input type="hidden" name="alamat" value="<?= $data_user['alamat']; ?>">
 
-                    <!-- INFO BOX DAN TOMBOL CHECKOUT -->
                     <div class="payment-box">
-                        <h5>Info Transfer</h5>
-                        <p>Silakan tuntaskan proses transfer bank setelah pesanan resmi Anda checkout.</p>
+                        <h5>Pembayaran Instan & Aman</h5>
+                        <p>Pembayaran diproses otomatis via Midtrans Snap (QRIS, Virtual Account, GoPay, ShopeePay, Kartu).</p>
                     </div>
 
-                    <button type="submit" class="btn-checkout">Checkout Sekarang</button>
+                    <button type="submit" class="btn-checkout">Lanjut ke Pembayaran</button>
                 </div>
 
             </div>

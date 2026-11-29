@@ -2,8 +2,8 @@
 
 **Tanggal:** 26 November 2026  
 **Referensi:**
-- `docs/ai-generated/audit-checkout-midtrans.md`
-- `docs/ai-generated/review-fase3-1.md`
+- `docs/ai-generated/01-audit-checkout-midtrans.md`
+- `docs/ai-generated/05-review-fase3-1.md`
 - Task PPL-12: Integrasi Midtrans Snap Beautyland  
 **Status Fase:** Selesai diimplementasikan dan diverifikasi secara statis; siap untuk migrasi database dan pengujian webhook Fase 3.2.
 
@@ -27,7 +27,7 @@ Fase 3.1.1 menyelesaikan seluruh kelemahan arsitektur yang teridentifikasi pada 
 |---|---|---|
 | 1 | `database/migrations/20261126_add_stock_reservations_and_checkout_idempotency.sql` | Skrip migrasi penambahan kolom agregat reservasi, tabel `reservasi_stok`, dan kolom idempotency `transaksi`. |
 | 2 | `includes/stock_reservation.php` | Helper modular untuk operasi reservasi atomik (`reserve_stock`, `release_stock_reservation`, `convert_stock_reservation`, `get_stock_reservations`). |
-| 3 | `docs/ai-generated/fase3-1-1-hardening.md` | Dokumen laporan teknis implementasi Fase 3.1.1 ini. |
+| 3 | `docs/ai-generated/06-fase3-1-1-hardening.md` | Dokumen laporan teknis implementasi Fase 3.1.1 ini. |
 
 ---
 

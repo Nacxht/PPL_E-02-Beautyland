@@ -4,7 +4,7 @@
 **Branch:** `PPL-12`  
 **Dokumen:** Laporan Implementasi Perbaikan Prioritas 1 (CRIT-01, CRIT-02, CRIT-03, HIGH-01, HIGH-03)  
 **Tanggal:** 26 November 2026  
-**Referensi:** `docs/ai-generated/independent-review-fase3-2.md`
+**Referensi:** `docs/ai-generated/16-independent-review-fase3-2.md`
 
 ---
 

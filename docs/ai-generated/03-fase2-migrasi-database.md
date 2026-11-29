@@ -1,7 +1,7 @@
 # Laporan Migrasi Database: Integrasi Midtrans Snap
 
 **Tanggal:** 26 November 2026  
-**Referensi:** `docs/ai-generated/audit-checkout-midtrans.md` (Fase 2)  
+**Referensi:** `docs/ai-generated/01-audit-checkout-midtrans.md` (Fase 2)  
 **File Migrasi:** `database/migrations/20261126_add_midtrans_columns.sql`  
 **Status:** File migrasi telah dibuat, **belum dieksekusi** ke database aktif.
 
