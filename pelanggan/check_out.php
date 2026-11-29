@@ -402,6 +402,11 @@ foreach ($items as $item) {
             return total;
         }
 
+        function setCheckoutReady(ready) {
+            const btn = document.getElementById('btnCheckout');
+            if (btn) btn.disabled = !ready;
+        }
+
         function tampilkanTotal() {
             const grandTotal = document.getElementById('grandTotal');
             const totalInput = document.getElementById('totalHargaInput');
@@ -409,13 +414,14 @@ foreach ($items as $item) {
             if (ongkirTerpilih === null) {
                 grandTotal.textContent = 'Belum dihitung';
                 totalInput.value = '';
+                setCheckoutReady(false);
                 return;
             }
 
             const total = hitungTotalProduk() + ongkirTerpilih;
-
             grandTotal.textContent = 'Rp ' + formatRupiah(total);
-            totalInput.value = total;
+            totalInput.value = String(total);
+            setCheckoutReady(true);
         }
 
 
@@ -641,21 +647,26 @@ foreach ($items as $item) {
 
                     <div class="total-row-box">
                         <span>Total Bayar</span>
-                        <span id="grandTotal" class="price-grand">Belum dihitung <?= number_format($total_bayar, 0, ',', '.'); ?></span>
+                        <span id="grandTotal" class="price-grand">Belum dihitung</span>
                     </div>
 
                     <!-- HIDDEN SYSTEM DATA -->
                     <input type="hidden" name="metode_pembayaran" value="Transfer Bank">
-                    <input type="hidden" name="total_harga" id="totalHargaInput" value="<?= $total_bayar; ?>">
-                    <input type="hidden" name="alamat" value="<?= $data_user['alamat']; ?>">
+                    <input type="hidden" name="total_harga" id="totalHargaInput" value="">
+                    <input type="hidden" name="alamat" value="<?= htmlspecialchars((string)($data_user['alamat'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                    <input type="hidden" name="ongkir_destination_id" id="ongkirDestinationId" value="">
+                    <input type="hidden" name="ongkir_kurir" id="ongkirKurir" value="">
+                    <input type="hidden" name="ongkir_service" id="ongkirService" value="">
+                    <input type="hidden" name="ongkir_etd" id="ongkirEtd" value="">
+                    <input type="hidden" name="ongkir_harga" id="ongkirHarga" value="">
 
                     <!-- INFO BOX DAN TOMBOL CHECKOUT -->
                     <div class="payment-box">
                         <h5>Info Transfer</h5>
-                        <p>Silakan tuntaskan proses transfer bank setelah pesanan resmi Anda checkout.</p>
+                        <p>Pilih lokasi dan layanan pengiriman terlebih dahulu. Total bayar akan dihitung setelah ongkir dipilih.</p>
                     </div>
 
-                    <button type="submit" class="btn-checkout">Checkout Sekarang</button>
+                    <button type="submit" class="btn-checkout" id="btnCheckout" disabled>Checkout Sekarang</button>
                 </div>
 
             </div>
@@ -668,21 +679,17 @@ foreach ($items as $item) {
             const pesan = document.getElementById('pesanOngkir');
 
             function resetOngkir() {
-
-                const quoteInput = document.getElementById('quoteId');
-
-                if (quoteInput) {
-                    quoteInput.value = '';
-                }
                 ongkirTerpilih = null;
                 daftarTarif = [];
 
-                pilihan.innerHTML =
-                    '<option value="">Pilih layanan pengiriman</option>';
+                pilihan.innerHTML = '<option value="">Pilih layanan pengiriman</option>';
                 pilihan.disabled = true;
 
-                document.getElementById('ongkirDisplay').textContent =
-                    'Belum dipilih';
+                document.getElementById('ongkirDisplay').textContent = 'Belum dipilih';
+                document.getElementById('ongkirKurir').value = '';
+                document.getElementById('ongkirService').value = '';
+                document.getElementById('ongkirEtd').value = '';
+                document.getElementById('ongkirHarga').value = '';
 
                 tampilkanTotal();
             }
@@ -762,21 +769,24 @@ foreach ($items as $item) {
             pilihan.addEventListener('change', function() {
                 if (this.value === '') {
                     ongkirTerpilih = null;
-                    document.getElementById('ongkirDisplay').textContent =
-                        'Belum dipilih';
+                    document.getElementById('ongkirDisplay').textContent = 'Belum dipilih';
+                    document.getElementById('ongkirKurir').value = '';
+                    document.getElementById('ongkirService').value = '';
+                    document.getElementById('ongkirEtd').value = '';
+                    document.getElementById('ongkirHarga').value = '';
                     tampilkanTotal();
                     return;
                 }
 
                 const item = daftarTarif[Number(this.value)];
-
                 if (!item) return;
 
                 ongkirTerpilih = Number(item.ongkir);
-
-                document.getElementById('ongkirDisplay').textContent =
-                    'Rp ' + formatRupiah(ongkirTerpilih);
-
+                document.getElementById('ongkirDisplay').textContent = 'Rp ' + formatRupiah(ongkirTerpilih);
+                document.getElementById('ongkirKurir').value = String(item.kode || item.kurir || '').toLowerCase();
+                document.getElementById('ongkirService').value = String(item.service || '');
+                document.getElementById('ongkirEtd').value = String(item.estimasi || '-');
+                document.getElementById('ongkirHarga').value = String(ongkirTerpilih);
                 tampilkanTotal();
             });
         </script>
@@ -797,13 +807,9 @@ foreach ($items as $item) {
             // Mengosongkan tujuan dan tarif sebelumnya
             function resetTujuan() {
                 idTujuan.value = '';
-
-                // Memicu reset ongkir pada script sebelumnya
-                idTujuan.dispatchEvent(
-                    new Event('input', {
-                        bubbles: true
-                    })
-                );
+                const destInput = document.getElementById('ongkirDestinationId');
+                if (destInput) destInput.value = '';
+                idTujuan.dispatchEvent(new Event('input', { bubbles: true }));
             }
 
             cari.addEventListener('input', () => {
@@ -897,24 +903,16 @@ foreach ($items as $item) {
             });
 
             daftar.addEventListener('change', () => {
-                const pilihan = daftar.selectedOptions[0];
+                const pilihanLokasi = daftar.selectedOptions[0];
+                if (!pilihanLokasi || !pilihanLokasi.value) return;
 
-                if (!pilihan || !pilihan.value) return;
-
-                cari.value = pilihan.textContent;
+                cari.value = pilihanLokasi.textContent;
                 daftar.hidden = true;
-
-                // Simpan ID tanpa meminta pelanggan mengetiknya
-                idTujuan.value = pilihan.value;
-
-                idTujuan.dispatchEvent(
-                    new Event('input', {
-                        bubbles: true
-                    })
-                );
-
-                status.textContent =
-                    'Lokasi terpilih: ' + pilihan.textContent;
+                idTujuan.value = pilihanLokasi.value;
+                const destInput = document.getElementById('ongkirDestinationId');
+                if (destInput) destInput.value = pilihanLokasi.value;
+                idTujuan.dispatchEvent(new Event('input', { bubbles: true }));
+                status.textContent = 'Lokasi terpilih: ' + pilihanLokasi.textContent;
             });
         })();
     </script>

@@ -3,84 +3,54 @@
 session_start();
 
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Metode tidak diizinkan']);
+    echo json_encode(['success' => false, 'message' => 'Metode tidak diizinkan.'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-if (!isset($_SESSION['id_pelanggan']) ||
-    ($_SESSION['role'] ?? '') !== 'pelanggan') {
+if (!isset($_SESSION['id_pelanggan']) || ($_SESSION['role'] ?? '') !== 'pelanggan') {
     http_response_code(401);
-    echo json_encode(['success' => false, 'message' => 'Silakan login terlebih dahulu']);
+    echo json_encode(['success' => false, 'message' => 'Silakan login terlebih dahulu.'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
 require_once __DIR__ . '/../includes/ongkir_service.php';
 
 try {
-    $destination = filter_input(
-        INPUT_POST,
-        'destination',
-        FILTER_VALIDATE_INT
-    );
-
-    if (!$destination || $destination <= 0) {
-        throw new Exception('ID tujuan tidak valid');
+    $destination = filter_input(INPUT_POST, 'destination', FILTER_VALIDATE_INT);
+    if ($destination === false || $destination === null || $destination <= 0) {
+        throw new InvalidArgumentException('ID tujuan tidak valid.');
     }
 
-    $config = require __DIR__ . '/../includes/ongkir_config.local.php';
+    $config = muatKonfigurasiOngkir();
+    $origin = filter_var($config['origin_id'] ?? 0, FILTER_VALIDATE_INT);
+    $weight = filter_var($config['berat_uji_gram'] ?? 0, FILTER_VALIDATE_INT);
+    $courier = strtolower(trim((string)($config['courier'] ?? 'jne')));
 
-    $origin = (int) ($config['origin_id'] ?? 0);
-    $weight = (int) ($config['berat_uji_gram'] ?? 0);
-
-    if ($origin <= 0 || $weight <= 0) {
-        throw new Exception('Konfigurasi pengiriman belum lengkap');
+    if ($origin === false || $origin <= 0) {
+        throw new RuntimeException('Konfigurasi origin pengiriman belum lengkap.');
+    }
+    if ($weight === false || $weight <= 0) {
+        throw new RuntimeException('Konfigurasi berat pengiriman belum lengkap.');
+    }
+    if ($courier === '' || !preg_match('/^[a-z:]+$/', $courier)) {
+        $courier = 'jne';
     }
 
-    // Memanggil API RajaOngkir
-    $hasil = hitungOngkir(
-        $origin,
-        $destination,
-        $weight,
-        'jne'
-    );
-
-    $layanan = [];
-
-    foreach ($hasil as $item) {
-        if (!isset($item['cost']) ||
-            !is_numeric($item['cost']) ||
-            (int)$item['cost'] < 0) {
-            continue;
-        }
-
-        $layanan[] = [
-            'kurir' => $item['name'] ?? 'JNE',
-            'kode' => $item['code'] ?? 'jne',
-            'service' => $item['service'] ?? '',
-            'ongkir' => (int)$item['cost'],
-            'estimasi' => $item['etd'] ?? '-'
-        ];
-    }
-
+    $layanan = hitungOngkir($origin, $destination, $weight, $courier);
     if (empty($layanan)) {
-        throw new Exception('Tidak ada tarif pengiriman tersedia');
+        throw new RuntimeException('Tidak ada tarif pengiriman tersedia.');
     }
 
-    echo json_encode([
-        'success' => true,
-        'data' => $layanan
-    ], JSON_UNESCAPED_UNICODE);
-
+    echo json_encode(['success' => true, 'data' => $layanan], JSON_UNESCAPED_UNICODE);
+} catch (InvalidArgumentException $e) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
     error_log('PPL-11 ongkir: ' . $e->getMessage());
-
-    http_response_code(422);
-
-    echo json_encode([
-        'success' => false,
-        'message' => 'Tarif tidak tersedia. Periksa tujuan atau coba lagi.'
-    ]);
+    http_response_code(502);
+    echo json_encode(['success' => false, 'message' => 'Tarif tidak tersedia. Periksa tujuan atau coba lagi.'], JSON_UNESCAPED_UNICODE);
 }
