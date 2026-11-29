@@ -213,6 +213,7 @@ if ($pending_owner !== $id_pelanggan) {
 
 require_once __DIR__ . '/../includes/conn.php';
 require_once __DIR__ . '/../includes/stock_reservation.php';
+require_once __DIR__ . '/../includes/ongkir_service.php';
 
 try {
     require_once __DIR__ . '/../includes/midtrans.php';
@@ -333,6 +334,46 @@ usort($parsed_items, static function (array $a, array $b): int {
     return ($a['id_produk'] <=> $b['id_produk']);
 });
 
+// 6b. Validasi ongkir yang dipilih (server-side, jangan percaya session/client)
+$ongkir_raw = $_SESSION['pending_order']['ongkir'] ?? null;
+if (!is_array($ongkir_raw)) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => 'Data ongkir belum dipilih. Silakan ulangi checkout.']);
+    exit;
+}
+
+$dest_id = filter_var($ongkir_raw['destination_id'] ?? 0, FILTER_VALIDATE_INT);
+$kurir = strtolower(trim((string)($ongkir_raw['kurir'] ?? $ongkir_raw['kode'] ?? '')));
+$service = trim((string)($ongkir_raw['service'] ?? ''));
+$ongkir_harga = filter_var($ongkir_raw['harga'] ?? -1, FILTER_VALIDATE_INT);
+if ($dest_id === false || $dest_id <= 0 || $kurir === '' || $service === '' || $ongkir_harga === false || $ongkir_harga < 0) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => 'Data ongkir tidak lengkap. Silakan ulangi checkout.']);
+    exit;
+}
+
+try {
+    $ongkirValid = validasiTarifOngkirTerpilih((int)$dest_id, $kurir, $service, (int)$ongkir_harga);
+} catch (InvalidArgumentException $e) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    exit;
+} catch (Throwable $e) {
+    error_log('PPL-11 validasi ongkir snap: ' . $e->getMessage());
+    http_response_code(502);
+    echo json_encode(['success' => false, 'message' => 'Ongkir tidak dapat diverifikasi. Silakan coba lagi.']);
+    exit;
+}
+
+$ongkir_item = [
+    'id' => 'ONGKIR',
+    'price' => (int)$ongkirValid['ongkir'],
+    'quantity' => 1,
+    'name' => mb_substr('Ongkir ' . strtoupper((string)$ongkirValid['kode']) . ' ' . (string)$ongkirValid['service'], 0, 50),
+];
+$ongkir_harga_valid = (int)$ongkirValid['ongkir'];
+$ongkir_jasa_kirim = mb_substr(strtoupper((string)$ongkirValid['kode']) . ' - ' . (string)$ongkirValid['service'], 0, 50);
+
 // Durasi kedaluwarsa transaksi dan reservasi (default 24 jam / 86400 detik)
 $expiry_duration = (int)($_ENV['MIDTRANS_EXPIRY_DURATION'] ?? 86400);
 if ($expiry_duration <= 0) {
@@ -384,6 +425,8 @@ try {
         ];
     }
     $stmt_lock->close();
+
+    $total_harga += $ongkir_harga_valid;
 
     // 7b. Simpan record transaksi dengan status 'Menunggu'
     $metode_pembayaran = 'Midtrans';
@@ -461,11 +504,12 @@ try {
     $stmt_ship = $conn->prepare("
         INSERT INTO pengiriman (
             id_transaksi,
+            jasa_kirim,
             alamat_tujuan,
             status_pengiriman
-        ) VALUES (?, ?, ?)
+        ) VALUES (?, ?, ?, ?)
     ");
-    $stmt_ship->bind_param("iss", $id_transaksi, $alamat_pengiriman, $status_pengiriman);
+    $stmt_ship->bind_param("isss", $id_transaksi, $ongkir_jasa_kirim, $alamat_pengiriman, $status_pengiriman);
     $stmt_ship->execute();
     $stmt_ship->close();
 
@@ -547,6 +591,7 @@ foreach ($verified_items as $vi) {
         'name'     => mb_substr($vi['nama_produk'], 0, 50),
     ];
 }
+$item_details[] = $ongkir_item;
 
 $expiry_minutes = max(1, (int)ceil($expiry_duration / 60));
 
