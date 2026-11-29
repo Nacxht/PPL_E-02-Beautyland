@@ -1,24 +1,36 @@
 <?php
 
+require_once __DIR__ . '/config.php';
+
 function muatKonfigurasiOngkir(): array
 {
-    $configFile = __DIR__ . '/ongkir_config.local.php';
+    $apiKey = trim((string)($_ENV['RAJAONGKIR_API_KEY'] ?? ''));
+    $originId = filter_var($_ENV['RAJAONGKIR_ORIGIN_ID'] ?? 0, FILTER_VALIDATE_INT);
+    $weightGram = filter_var($_ENV['RAJAONGKIR_WEIGHT_GRAM'] ?? 1000, FILTER_VALIDATE_INT);
+    $courier = strtolower(trim((string)($_ENV['RAJAONGKIR_COURIER'] ?? 'jne')));
 
-    if (!is_file($configFile)) {
-        throw new RuntimeException('Konfigurasi API ongkir belum tersedia.');
-    }
-
-    $config = require $configFile;
-    if (!is_array($config)) {
-        throw new RuntimeException('Format konfigurasi ongkir tidak valid.');
-    }
-
-    $apiKey = trim((string)($config['api_key'] ?? ''));
     if ($apiKey === '' || $apiKey === 'ISI_API_KEY_RAJAONGKIR') {
-        throw new RuntimeException('API Key ongkir belum dikonfigurasi.');
+        throw new RuntimeException('RAJAONGKIR_API_KEY belum dikonfigurasi di .env.');
     }
 
-    return $config;
+    if ($originId === false || $originId <= 0) {
+        throw new RuntimeException('RAJAONGKIR_ORIGIN_ID belum dikonfigurasi dengan benar di .env.');
+    }
+
+    if ($weightGram === false || $weightGram <= 0) {
+        $weightGram = 1000;
+    }
+
+    if ($courier === '' || !preg_match('/^[a-z:]+$/', $courier)) {
+        $courier = 'jne';
+    }
+
+    return [
+        'api_key' => $apiKey,
+        'origin_id' => (int)$originId,
+        'berat_uji_gram' => (int)$weightGram,
+        'courier' => $courier,
+    ];
 }
 
 function normalisasiLayananOngkir(array $item): ?array
