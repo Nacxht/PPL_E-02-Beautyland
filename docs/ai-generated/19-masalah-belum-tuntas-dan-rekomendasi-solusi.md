@@ -19,9 +19,9 @@ Dokumen ini merangkum inventaris masalah teknis yang belum tuntas pada pengujian
   4. Akibat mismatch tersebut, `midtrans_notification.php:96` menolak payload dengan kode respon **HTTP 401 Unauthorized (`Invalid signature key`)** dan melakukan rollback database.
   5. Karena webhook ditolak, query update status ke `Lunas` serta konversi reservasi stok ke stok fisik (`convert_stock_reservation()`) **tidak pernah tereksekusi**.
 * **Penyebab Utama:**
-  Kredensial pada file `.env` tidak sinkron dengan akun merchant Sandbox yang aktif di browser:
-  - `MIDTRANS_CLIENT_KEY` di `.env` bernilai `Mid-client-5mEV6todGNR5Qgrf` (format *Production*, tanpa awalan `SB-`).
-  - `MIDTRANS_SERVER_KEY` di `.env` bernilai `SB-Mid-server-biYyWKTxvJucARCrwrjan57R`, yang tidak cocok dengan akun merchant `M874190547` yang mengirimkan webhook.
+  Sesuai pembaruan arsitektur Midtrans (sejak 28 Oktober 2026), verifikasi webhook kini menggunakan **Signature Secret Key** terpisah, bukan Server Key:
+  $$\text{Signature} = \text{SHA-512}(\text{order\_id} + \text{status\_code} + \text{gross\_amount} + \text{SignatureSecretKey})$$
+  Sebelumnya, konfigurasi `.env` hanya memiliki `MIDTRANS_SERVER_KEY` dan `MIDTRANS_CLIENT_KEY`, tanpa variabel `MIDTRANS_SIGNATURE_KEY`. Akibatnya, kalkulasi verifikasi menggunakan Server Key yang nilainya berbeda dengan Signature Secret Key akun Sandbox Midtrans.
 
 ---
 
@@ -58,14 +58,16 @@ Untuk menyelesaikan Masalah 1 dan menuntaskan Acceptance Criteria PPL-12, ikuti 
 2. Pastikan tombol di kiri atas bertuliskan **Sandbox** (latar abu-abu/kuning, bukan hijau Production).
 3. Buka menu **Settings** $\rightarrow$ **Access Keys**.
 4. Periksa **Merchant ID**: pastikan sesuai dengan yang muncul pada transaksi Anda (misal `M874190547`).
-5. Salin nilai:
-   - **Client Key** (format wajib Sandbox: `SB-Mid-client-xxxxxxxxxxxxxx`)
-   - **Server Key** (format wajib Sandbox: `SB-Mid-server-xxxxxxxxxxxxxx`)
+5. Salin nilai dari tab Payment:
+   - **Client Key** (format: `Mid-client-...` atau `SB-Mid-client-...`)
+   - **Server Key** (format: `SB-Mid-server-...`)
+   - **Signature Secret Key** (klik ikon mata pada baris Signature Secret Key)
 6. Buka file `.env` di root project (`/var/www/html/Beautyland/.env`) dan perbarui isinya:
    ```env
    # Midtrans Sandbox Credentials
-   MIDTRANS_CLIENT_KEY=SB-Mid-client-SALIN_DARI_DASHBOARD
-   MIDTRANS_SERVER_KEY=SB-Mid-server-SALIN_DARI_DASHBOARD
+   MIDTRANS_CLIENT_KEY=SALIN_DARI_DASHBOARD
+   MIDTRANS_SERVER_KEY=SALIN_DARI_DASHBOARD
+   MIDTRANS_SIGNATURE_KEY=SALIN_SIGNATURE_SECRET_KEY_DARI_DASHBOARD
    MIDTRANS_IS_PRODUCTION=false
    MIDTRANS_EXPIRY_DURATION=86400
    ```

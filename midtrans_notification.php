@@ -88,10 +88,21 @@ if (empty($server_key)) {
     exit;
 }
 
-$raw_amount_str = trim((string)$gross_amount);
-$expected_signature = hash('sha512', (string)$order_id . (string)$status_code . $raw_amount_str . $server_key);
+$signature_secret = trim($_ENV['MIDTRANS_SIGNATURE_KEY'] ?? ($_ENV['MIDTRANS_SIGNATURE_SECRET_KEY'] ?? ''));
+if ($signature_secret === '') {
+    $signature_secret = $server_key;
+}
 
-if (!hash_equals($expected_signature, (string)$signature_key)) {
+$raw_amount_str = trim((string)$gross_amount);
+$expected_signature = hash('sha512', (string)$order_id . (string)$status_code . $raw_amount_str . $signature_secret);
+$is_valid_sig = hash_equals($expected_signature, (string)$signature_key);
+
+if (!$is_valid_sig && $signature_secret !== $server_key) {
+    $fallback_signature = hash('sha512', (string)$order_id . (string)$status_code . $raw_amount_str . $server_key);
+    $is_valid_sig = hash_equals($fallback_signature, (string)$signature_key);
+}
+
+if (!$is_valid_sig) {
     error_log("CRITICAL: Invalid Midtrans webhook signature for order [{$order_id}]");
     http_response_code(401);
     echo json_encode(['status' => 'error', 'message' => 'Invalid signature key.']);

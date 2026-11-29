@@ -7,6 +7,10 @@ require_once __DIR__ . '/../includes/stock_reservation.php';
 require_once __DIR__ . '/../includes/midtrans.php';
 
 $server_key = \Midtrans\Config::$serverKey ?? ($_ENV['MIDTRANS_SERVER_KEY'] ?? '');
+$sig_key = trim($_ENV['MIDTRANS_SIGNATURE_KEY'] ?? ($_ENV['MIDTRANS_SIGNATURE_SECRET_KEY'] ?? ''));
+if ($sig_key === '') {
+    $sig_key = $server_key;
+}
 $webhook_url = rtrim(BASE_URL, '/') . '/midtrans_notification.php';
 
 $passed = 0;
@@ -80,7 +84,7 @@ $bad_payload = [
 $resp_bad = send_webhook($webhook_url, $bad_payload);
 run_test("3. Webhook menolak invalid signature", $resp_bad['code'] === 401, "HTTP code=" . $resp_bad['code']);
 
-$wrong_amount_sig = hash('sha512', $order_id_1 . '200' . '50000.00' . $server_key);
+$wrong_amount_sig = hash('sha512', $order_id_1 . '200' . '50000.00' . $sig_key);
 $wrong_amount_payload = [
     'order_id'           => $order_id_1,
     'status_code'        => '200',
@@ -91,7 +95,7 @@ $wrong_amount_payload = [
 $resp_wrong_amt = send_webhook($webhook_url, $wrong_amount_payload);
 run_test("4. Webhook menolak gross amount mismatch", $resp_wrong_amt['code'] === 400, "HTTP code=" . $resp_wrong_amt['code']);
 
-$valid_sig_settle = hash('sha512', $order_id_1 . '200' . '100000.00' . $server_key);
+$valid_sig_settle = hash('sha512', $order_id_1 . '200' . '100000.00' . $sig_key);
 $valid_settle_payload = [
     'order_id'           => $order_id_1,
     'status_code'        => '200',
@@ -135,7 +139,7 @@ $conn->commit();
 $res_prod_before_cancel = $conn->query("SELECT stok, stok_direservasi FROM produk WHERE id_produk = $id_produk")->fetch_assoc();
 run_test("9. Reservasi order 2 berhasil", (int)$res_prod_before_cancel['stok'] === 8 && (int)$res_prod_before_cancel['stok_direservasi'] === 2, "stok=8, res=2");
 
-$valid_sig_cancel = hash('sha512', $order_id_2 . '200' . '100000.00' . $server_key);
+$valid_sig_cancel = hash('sha512', $order_id_2 . '200' . '100000.00' . $sig_key);
 $valid_cancel_payload = [
     'order_id'           => $order_id_2,
     'status_code'        => '200',
