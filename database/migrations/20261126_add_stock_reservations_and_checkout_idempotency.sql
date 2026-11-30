@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Migrasi: Penambahan Reservasi Stok dan Idempotency Checkout
 -- Tanggal: 26 November 2026
--- Referensi: docs/ai-generated/01-audit-checkout-midtrans.md (Fase 3.1.1)
+-- Referensi: dokumentasi integrasi Midtrans (Fase 3.1.1)
 --
 -- Prasyarat:
 --   1. Schema dasar (beauty_care (1).sql) telah diimpor ke database `beautyland`.

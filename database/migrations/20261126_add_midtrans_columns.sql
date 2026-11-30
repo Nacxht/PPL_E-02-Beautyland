@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Migrasi: Tambah kolom Midtrans pada tabel transaksi
 -- Tanggal: 26 November 2026
--- Referensi: docs/ai-generated/01-audit-checkout-midtrans.md, Fase 2
+-- Referensi: dokumentasi integrasi Midtrans (Fase 2)
 --
 -- Database: beautyland (MySQL 8.0.30, InnoDB, utf8mb4_0900_ai_ci)
 --
