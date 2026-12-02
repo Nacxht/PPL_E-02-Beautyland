@@ -39,11 +39,6 @@ $q_belanja = mysqli_query($conn, "SELECT SUM(t.total_harga) as total
     AND p.status_pengiriman = 'Selesai'");
 $total_belanja = mysqli_fetch_assoc($q_belanja)['total'] ?? 0;
 
-// Total Konsultasi
-$q_konsul = mysqli_query($conn, "SELECT COUNT(*) as total FROM booking WHERE id_pelanggan = '$id_pelanggan'");
-$total_konsul = mysqli_fetch_assoc($q_konsul)['total'];
-
-// Tambahkan ini di bawah bagian $total_konsul
 $q_keranjang = mysqli_query($conn, "SELECT COUNT(*) as total FROM keranjang WHERE id_pelanggan = '$id_pelanggan'");
 $total_keranjang = mysqli_fetch_assoc($q_keranjang)['total'];
 ?>
@@ -119,7 +114,7 @@ $total_keranjang = mysqli_fetch_assoc($q_keranjang)['total'];
     /* PRODUK POPULER */
     .content-section {
       display: grid;
-      grid-template-columns: 2fr 1fr;
+      grid-template-columns: 1fr;
       gap: 25px;
     }
 
@@ -182,38 +177,6 @@ $total_keranjang = mysqli_fetch_assoc($q_keranjang)['total'];
       font-size: 13px;
       font-weight: 500;
     }
-
-    /* KONSULTASI CARD */
-    .promo-card {
-      background: linear-gradient(135deg, #ff7aa2, #ff4f81);
-      color: white;
-      padding: 30px;
-      border-radius: 24px;
-      text-align: center;
-    }
-
-    .promo-card h4 {
-      font-family: 'Playfair Display', serif;
-      font-size: 18px;
-      margin-bottom: 10px;
-    }
-
-    .promo-card p {
-      font-size: 13px;
-      margin-bottom: 20px;
-      opacity: 0.9;
-    }
-
-    .btn-white {
-      background: white;
-      color: #ff4f81;
-      padding: 10px 20px;
-      border-radius: 10px;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 13px;
-      display: inline-block;
-    }
   </style>
 </head>
 <body>
@@ -242,10 +205,6 @@ $total_keranjang = mysqli_fetch_assoc($q_keranjang)['total'];
         <p><?= $pesanan_selesai; ?></p>
       </div>
       <div class="stat-card">
-        <h4>Konsultasi</h4>
-        <p><?= $total_konsul; ?></p>
-      </div>
-      <div class="stat-card">
         <h4>Total Belanja</h4>
         <p style="color: #ff4f81;">Rp <?= number_format($total_belanja, 0, ',', '.'); ?></p>
       </div>
@@ -269,14 +228,6 @@ $total_keranjang = mysqli_fetch_assoc($q_keranjang)['total'];
             <a href="<?= BASE_URL ?>/pelanggan/produk_user.php" class="btn-buy">Lihat</a>
           </div>
           <?php endwhile; ?>
-        </div>
-      </div>
-
-      <div>
-        <div class="promo-card">
-          <h4>Butuh Konsultasi?</h4>
-          <p>Tanyakan masalah kulitmu langsung pada ahlinya.</p>
-          <a href="<?= BASE_URL ?>/pelanggan/booking_konsul.php" class="btn-white">Booking Sekarang</a>
         </div>
       </div>
     </div>
