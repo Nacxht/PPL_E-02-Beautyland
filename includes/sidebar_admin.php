@@ -3,8 +3,8 @@ $current = basename($_SERVER['PHP_SELF']);
 ?>
 
 <style>
-  .sidebar { display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
-  .sidebar .menu { flex: 1; overflow-y: auto; margin-bottom: 16px; }
+  .sidebar { display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; overflow-x: hidden; }
+  .sidebar .menu { flex: 1; overflow-x: hidden; overflow-y: auto; margin-bottom: 16px; padding-right: 4px; }
   .sidebar-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid #f4e2ea; display: flex; align-items: center; flex-shrink: 0; }
   .sidebar-logout-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 14px; text-decoration: none; color: #e11d48; background: #fff1f2; border: 1px solid #fecdd3; font-size: 14px; font-weight: 600; transition: all 0.25s ease; }
   .sidebar-logout-btn:hover { background: #e11d48; border-color: #e11d48; color: #ffffff; }
