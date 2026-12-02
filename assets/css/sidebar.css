@@ -3,12 +3,14 @@
   width: 260px;
   background: #ffffff;
   height: 100vh;
-  padding: 35px 20px;
+  padding: 32px 20px 24px 20px;
   box-shadow: 4px 0 20px rgba(26, 10, 18, 0.05);
   position: sticky;
   top: 0;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  overflow-x: hidden;
   z-index: 10;
 }
 
@@ -16,14 +18,20 @@
   font-family: 'Playfair Display', serif;
   color: #1a0a12; /* Warna dark dari login */
   font-size: 20px;
-  margin-bottom: 40px;
+  margin-bottom: 36px;
   text-align: center;
   letter-spacing: 2px;
   text-transform: uppercase;
+  flex-shrink: 0;
 }
 
 .menu {
   list-style: none;
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  margin: 0 0 16px 0;
+  padding: 0 4px 0 0;
 }
 
 .menu li {
@@ -55,4 +63,74 @@
   color: #ffffff;
   box-shadow: 0 8px 20px rgba(255, 79, 129, 0.25);
   font-weight: 600;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid #f4e2ea;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.sidebar-profile-link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  text-decoration: none;
+  background: #fff7fa;
+  border: 1px solid #f5dde7;
+  color: #5c3a47;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.25s ease;
+}
+
+.sidebar-profile-link:hover {
+  background: #fff0f5;
+  border-color: #ff9ebb;
+  color: #ff4f81;
+}
+
+.sidebar-profile-link.active {
+  background: linear-gradient(135deg, #ff7aa2, #ff4f81);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(255, 79, 129, 0.25);
+}
+
+.sidebar-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  text-decoration: none;
+  color: #e11d48;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.25s ease;
+}
+
+.sidebar-logout-btn:hover {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(225, 29, 72, 0.22);
+}
+
+.sidebar-logout-full {
+  width: 100%;
+  justify-content: center;
 }

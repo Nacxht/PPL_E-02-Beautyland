@@ -47,7 +47,7 @@ if (isset($_POST['daftar'])) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Daftar — BeautyLand</title>
+  <title>Daftar — Beautyland</title>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -403,7 +403,7 @@ if (isset($_POST['daftar'])) {
   <div class="card">
 
     <div class="brand">
-      <span class="brand-name">BeautyLand</span>
+      <span class="brand-name">Beautyland</span>
     </div>
 
     <div class="form-header">

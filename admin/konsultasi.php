@@ -47,7 +47,7 @@ $booking = mysqli_query($conn, "
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Konsultasi Admin</title>
+    <title>Konsultasi Admin - Beautyland</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/sidebar.css">

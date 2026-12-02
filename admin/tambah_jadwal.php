@@ -19,7 +19,7 @@ if(isset($_POST['simpan_jadwal'])){
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Tambah Jadwal</title>
+    <title>Tambah Jadwal - Beautyland</title>
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css">
     <style>
     body { 

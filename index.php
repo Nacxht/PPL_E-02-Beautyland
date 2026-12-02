@@ -7,7 +7,7 @@ require_once __DIR__ . '/includes/conn.php';
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<title>MAARS Beauty</title>
+<title>Beautyland</title>
 <style>
     /* RESET */
 * {
@@ -195,7 +195,7 @@ nav {
 <!-- NAVBAR -->
 <nav>
     <div class="logo">
-        MAARS Beauty
+        Beautyland
     </div>
 
     <div class="nav-links">
@@ -206,7 +206,7 @@ nav {
 <!-- HERO -->
 <section class="hero">
     <div class="hero-content">
-        <h1>Kulit sehat, percaya diri setiap hari ✨</h1>
+        <h1>Kulit sehat, percaya diri setiap hari</h1>
         <p>Dapatkan produk skincare terbaik untuk kulitmu</p>
     </div>
 

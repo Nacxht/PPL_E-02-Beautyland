@@ -41,7 +41,7 @@ if($search != ''){
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Produk - BeautyLand</title>
+<title>Produk - Beautyland</title>
 
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 
@@ -293,7 +293,7 @@ tbody tr:hover{
             <h1>Daftar Produk</h1>
 
             <p>
-                Kelola katalog dan stok skincare BeautyLand 🛍️
+                Kelola katalog dan stok skincare Beautyland
             </p>
 
         </div>
@@ -311,8 +311,8 @@ tbody tr:hover{
                     value="<?= $_GET['search'] ?? ''; ?>"
                 >
 
-                <button type="submit">
-                    🔍
+                <button type="submit" aria-label="Cari produk">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 </button>
 
             </form>
@@ -442,7 +442,7 @@ tbody tr:hover{
 
                     <td colspan="6" class="empty">
 
-                        Produk tidak ditemukan 😢
+                        Produk tidak ditemukan
 
                     </td>
 

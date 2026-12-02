@@ -13,6 +13,7 @@ Desktop.ini
 *~
 
 # PHP
+vendor/
 *.log
 *.cache
 
@@ -29,5 +30,4 @@ Desktop.ini
 .env.*
 !.env.example
 
-# RajaOngkir local configuration
-/includes/ongkir_config.local.php
+

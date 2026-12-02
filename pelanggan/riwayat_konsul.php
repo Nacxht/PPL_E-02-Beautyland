@@ -24,7 +24,7 @@ $query = mysqli_query($conn, "
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Riwayat Konsultasi - MAARS Beauty</title>
+    <title>Riwayat Konsultasi - Beautyland</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/sidebar.css">
@@ -53,7 +53,7 @@ $query = mysqli_query($conn, "
 <div class="main">
     <div class="header-text">
         <h1>Riwayat Konsultasi</h1>
-        <p>Daftar seluruh riwayat pengajuan konsultasi kecantikan Anda ✨</p>
+        <p>Daftar seluruh riwayat pengajuan konsultasi kecantikan Anda</p>
     </div>
 
     <div class="card-box">
@@ -105,7 +105,7 @@ $query = mysqli_query($conn, "
                     <td>
                         <span style="font-weight: 500; color: #10b981;"><?= $jam_tampil; ?></span>
                     </td>
-                    <td><strong><?= htmlspecialchars($row['konsultan'] ?? 'Dokter MAARS'); ?></strong></td>
+                    <td><strong><?= htmlspecialchars($row['konsultan'] ?? 'Dokter Beautyland'); ?></strong></td>
                     <td>
                         <span class="badge <?= $badge_class; ?>"><?= ucfirst($status); ?></span>
                     </td>

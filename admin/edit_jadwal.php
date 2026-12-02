@@ -20,7 +20,7 @@ $data = mysqli_fetch_assoc(mysqli_query($conn, "SELECT * FROM jadwal WHERE id_ja
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <title>Edit Jadwal</title>
+    <title>Edit Jadwal - Beautyland</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
     <style>
         body {

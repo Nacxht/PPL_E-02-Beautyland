@@ -48,7 +48,7 @@ if (isset($_POST['aksi_batal'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Konfirmasi Antrean Booking</title>
+    <title>Konfirmasi Antrean Booking - Beautyland</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/sidebar.css">
@@ -89,7 +89,7 @@ if (isset($_POST['aksi_batal'])) {
   
   <div class="main">
       <div class="invoice-card">
-          <h2>MAARS Beauty</h2>
+          <h2>Beautyland</h2>
           <p>Bukti Reservasi Antrean Konsultasi</p>
           
           <?php if ($data['status'] == 'Menunggu') { ?>
@@ -127,7 +127,7 @@ if (isset($_POST['aksi_batal'])) {
           <form method="POST">
               <div class="action-buttons">
                   <?php if ($data['status'] == 'Menunggu') { ?>
-                      <button type="button" onclick="window.print()" class="btn btn-oke">🖨️ Cetak Bukti</button>
+                      <button type="button" onclick="window.print()" class="btn btn-oke">Cetak Bukti</button>
                       <a href="<?= BASE_URL ?>/pelanggan/riwayat_konsul.php" class="btn btn-batal">Kembali ke Riwayat</a>
                   <?php } else { ?>
                       <div class="row-buttons">

@@ -53,7 +53,7 @@ $total_keranjang = mysqli_fetch_assoc($q_keranjang)['total'];
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard Pelanggan - MAARS Beauty</title>
+  <title>Dashboard Pelanggan - Beautyland</title>
   
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css">
@@ -223,7 +223,7 @@ $total_keranjang = mysqli_fetch_assoc($q_keranjang)['total'];
   <div class="main">
     <div class="topbar-modern">
       <div class="header-text">
-        <h1>Halo, <?= $nama_user; ?> 👋</h1>
+        <h1>Halo, <?= $nama_user; ?></h1>
         <p style="color: #8a6070; font-size: 14px;">Mau cari skincare apa hari ini?</p>
       </div>
     </div>

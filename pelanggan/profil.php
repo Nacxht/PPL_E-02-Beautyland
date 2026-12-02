@@ -12,67 +12,84 @@ $id_pelanggan = $_SESSION['id_pelanggan'];
 
 
 // ==========================
+// AMBIL DATA PROFIL SAAT INI
+// ==========================
+$stmt_profil = $conn->prepare("SELECT * FROM pelanggan WHERE id_pelanggan = ?");
+$stmt_profil->bind_param("i", $id_pelanggan);
+$stmt_profil->execute();
+$data = $stmt_profil->get_result()->fetch_assoc() ?? [];
+
+
+// ==========================
 // UPDATE PROFIL
 // ==========================
 if (isset($_POST['update'])) {
 
-    $nama = mysqli_real_escape_string($conn, $_POST['nama']);
-    $no_hp = mysqli_real_escape_string($conn, $_POST['no_hp']);
-    $alamat = mysqli_real_escape_string($conn, $_POST['alamat']);
+    $nama = trim($_POST['nama'] ?? '');
+    $no_hp = trim($_POST['no_hp'] ?? '');
+    $alamat = trim($_POST['alamat'] ?? '');
 
-    // FOTO
-    $foto = $_FILES['foto']['name'];
-    $tmp  = $_FILES['foto']['tmp_name'];
+    $ada_foto = isset($_FILES['foto']) && $_FILES['foto']['error'] === UPLOAD_ERR_OK && !empty($_FILES['foto']['name']);
 
-    // Jika upload foto baru
-    if(!empty($foto)){
+    $ada_perubahan = (
+        $nama !== ($data['nama'] ?? '') ||
+        $no_hp !== ($data['no_hp'] ?? '') ||
+        $alamat !== ($data['alamat'] ?? '') ||
+        $ada_foto
+    );
 
-        $nama_foto = time() . "_" . $foto;
+    if ($ada_perubahan) {
+        $update = false;
 
-        move_uploaded_file(
-            $tmp,
-            "../assets/gambar/profil/" . $nama_foto
-        );
+        if ($ada_foto) {
+            $foto = basename($_FILES['foto']['name']);
+            $tmp  = $_FILES['foto']['tmp_name'];
+            $ext  = strtolower(pathinfo($foto, PATHINFO_EXTENSION));
+            $allowed_ext = ['jpg', 'jpeg', 'png', 'webp'];
 
-        $update = mysqli_query($conn, "
-            UPDATE pelanggan 
-            SET 
-                nama='$nama',
-                no_hp='$no_hp',
-                alamat='$alamat',
-                foto='$nama_foto'
-            WHERE id_pelanggan='$id_pelanggan'
-        ");
+            if (!in_array($ext, $allowed_ext, true) || @getimagesize($tmp) === false) {
+                $error = "Format foto harus berupa gambar JPG, JPEG, PNG, atau WEBP!";
+            } else {
+                $nama_foto = time() . "_" . preg_replace('/[^a-zA-Z0-9._-]/', '_', $foto);
+                $upload_dir = __DIR__ . "/../assets/gambar/profil/";
 
-    } else {
+                if (!is_dir($upload_dir)) {
+                    mkdir($upload_dir, 0755, true);
+                }
 
-        // Jika tidak upload foto
-        $update = mysqli_query($conn, "
-            UPDATE pelanggan 
-            SET 
-                nama='$nama',
-                no_hp='$no_hp',
-                alamat='$alamat'
-            WHERE id_pelanggan='$id_pelanggan'
-        ");
-    }
+                if (move_uploaded_file($tmp, $upload_dir . $nama_foto)) {
+                    if (!empty($data['foto']) && file_exists($upload_dir . $data['foto'])) {
+                        unlink($upload_dir . $data['foto']);
+                    }
 
-    if($update){
+                    $stmt_update = $conn->prepare("
+                        UPDATE pelanggan 
+                        SET nama = ?, no_hp = ?, alamat = ?, foto = ?
+                        WHERE id_pelanggan = ?
+                    ");
+                    $stmt_update->bind_param("ssssi", $nama, $no_hp, $alamat, $nama_foto, $id_pelanggan);
+                    $update = $stmt_update->execute();
+                } else {
+                    $error = "Gagal mengunggah foto profil.";
+                }
+            }
+        } else {
+            $stmt_update = $conn->prepare("
+                UPDATE pelanggan 
+                SET nama = ?, no_hp = ?, alamat = ?
+                WHERE id_pelanggan = ?
+            ");
+            $stmt_update->bind_param("sssi", $nama, $no_hp, $alamat, $id_pelanggan);
+            $update = $stmt_update->execute();
+        }
 
-        $sukses = "Profil berhasil diperbarui!";
+        if ($update) {
+            $sukses = "Profil berhasil diperbarui!";
+            $stmt_profil->execute();
+            $data = $stmt_profil->get_result()->fetch_assoc() ?? [];
+        }
     }
 }
-
-
-// ==========================
-// AMBIL DATA PROFIL
-// ==========================
-$q_profil = mysqli_query($conn, "
-    SELECT * FROM pelanggan
-    WHERE id_pelanggan='$id_pelanggan'
-");
-
-$data = mysqli_fetch_assoc($q_profil);
 ?>
 
 <!DOCTYPE html>
@@ -81,7 +98,7 @@ $data = mysqli_fetch_assoc($q_profil);
 
 <meta charset="UTF-8">
 
-<title>Profil Saya</title>
+<title>Profil Saya - Beautyland</title>
 
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 
@@ -116,8 +133,13 @@ body{
     border-radius:20px;
     padding:35px;
     box-shadow:0 4px 15px rgba(0,0,0,0.03);
-    max-width:700px;
+    width:100%;
     margin-top:20px;
+}
+
+.card-content{
+    max-width:700px;
+    margin:0 auto;
 }
 
 .profile-photo{
@@ -125,12 +147,47 @@ body{
     margin-bottom:30px;
 }
 
-.profile-photo img{
+.avatar-edit-wrap{
+    position:relative;
+    display:inline-block;
     width:130px;
     height:130px;
     border-radius:50%;
-    object-fit:cover;
+    overflow:hidden;
     border:5px solid #ffe4ee;
+    cursor:pointer;
+}
+
+.avatar-edit-wrap img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    transition:transform 0.25s ease;
+}
+
+.avatar-edit-wrap:hover img{
+    transform:scale(1.05);
+}
+
+.avatar-overlay{
+    position:absolute;
+    inset:0;
+    background:rgba(26, 10, 18, 0.5);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    color:#ffffff;
+    opacity:0;
+    transition:opacity 0.25s ease;
+    font-size:12px;
+    font-weight:600;
+}
+
+.avatar-edit-wrap:hover .avatar-overlay{
+    opacity:1;
 }
 
 .profile-photo h3{
@@ -177,8 +234,14 @@ textarea.form-control{
     width:100%;
 }
 
-.btn-submit:hover{
+.btn-submit:not(:disabled):hover{
     background:#e63f75;
+}
+
+.btn-submit:disabled{
+    background:#f5b8c9;
+    cursor:not-allowed;
+    opacity:0.7;
 }
 
 .alert-success{
@@ -190,11 +253,13 @@ textarea.form-control{
     font-size:13px;
 }
 
-.file-upload{
-    background:#fbf6f8;
-    padding:12px;
+.alert-error{
+    background:#ffe4e6;
+    color:#be123c;
+    padding:14px;
     border-radius:12px;
-    border:1px solid #eee;
+    margin-bottom:20px;
+    font-size:13px;
 }
 
 </style>
@@ -213,10 +278,20 @@ textarea.form-control{
 
     <div class="card-box">
 
+        <div class="card-content">
+
         <?php if(isset($sukses)){ ?>
 
             <div class="alert-success">
                 <?= $sukses; ?>
+            </div>
+
+        <?php } ?>
+
+        <?php if(isset($error)){ ?>
+
+            <div class="alert-error">
+                <?= $error; ?>
             </div>
 
         <?php } ?>
@@ -226,26 +301,37 @@ textarea.form-control{
         <div class="profile-photo">
 
             <?php
-            if(!empty($data['foto'])){
+            $foto_url = !empty($data['foto'])
+                ? BASE_URL . '/assets/gambar/profil/' . htmlspecialchars($data['foto'])
+                : BASE_URL . '/assets/gambar/mawa.webp';
             ?>
 
-                <img src="<?= BASE_URL ?>/assets/gambar/profil/<?= $data['foto']; ?>">
+            <label for="foto" class="avatar-edit-wrap" title="Ubah Foto Profil">
+                <img id="preview-foto" src="<?= $foto_url; ?>" alt="Foto Profil">
+                <span class="avatar-overlay">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    <span>Ubah Foto</span>
+                </span>
+            </label>
 
-            <?php
-            } else {
-            ?>
-
-                <img src="<?= BASE_URL ?>/assets/gambar/mawa.webp">
-
-            <?php } ?>
-
-            <h3><?= $data['nama']; ?></h3>
+            <h3><?= htmlspecialchars($data['nama'] ?? ''); ?></h3>
 
         </div>
 
 
         <!-- FORM -->
         <form action="" method="POST" enctype="multipart/form-data">
+
+            <input
+                type="file"
+                name="foto"
+                id="foto"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+            >
 
             <div class="form-group">
 
@@ -254,7 +340,7 @@ textarea.form-control{
                 <input 
                     type="text"
                     class="form-control"
-                    value="<?= $data['email']; ?>"
+                    value="<?= htmlspecialchars($data['email'] ?? ''); ?>"
                     readonly
                     style="background:#eee; color:#888;"
                 >
@@ -268,8 +354,9 @@ textarea.form-control{
                 <input 
                     type="text"
                     name="nama"
+                    id="nama"
                     class="form-control"
-                    value="<?= $data['nama']; ?>"
+                    value="<?= htmlspecialchars($data['nama'] ?? ''); ?>"
                     required
                 >
 
@@ -283,8 +370,9 @@ textarea.form-control{
                 <input 
                     type="text"
                     name="no_hp"
+                    id="no_hp"
                     class="form-control"
-                    value="<?= $data['no_hp']; ?>"
+                    value="<?= htmlspecialchars($data['no_hp'] ?? ''); ?>"
                     required
                 >
 
@@ -297,9 +385,10 @@ textarea.form-control{
 
                 <textarea 
                     name="alamat"
+                    id="alamat"
                     class="form-control"
                     required
-                ><?= $data['alamat']; ?></textarea>
+                ><?= htmlspecialchars($data['alamat'] ?? ''); ?></textarea>
 
             </div>
 
@@ -307,16 +396,63 @@ textarea.form-control{
             <button 
                 type="submit"
                 name="update"
+                id="btn-submit"
                 class="btn-submit"
+                disabled
             >
                 Simpan Perubahan
             </button>
 
         </form>
 
+        </div>
+
     </div>
 
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const namaInput = document.getElementById('nama');
+    const noHpInput = document.getElementById('no_hp');
+    const alamatInput = document.getElementById('alamat');
+    const fotoInput = document.getElementById('foto');
+    const btnSubmit = document.getElementById('btn-submit');
+    const previewFoto = document.getElementById('preview-foto');
+
+    const initialNama = namaInput.value.trim();
+    const initialNoHp = noHpInput.value.trim();
+    const initialAlamat = alamatInput.value.trim();
+    const initialFotoSrc = previewFoto.src;
+
+    function cekPerubahan() {
+        const berubah = (
+            namaInput.value.trim() !== initialNama ||
+            noHpInput.value.trim() !== initialNoHp ||
+            alamatInput.value.trim() !== initialAlamat ||
+            fotoInput.files.length > 0
+        );
+        btnSubmit.disabled = !berubah;
+    }
+
+    namaInput.addEventListener('input', cekPerubahan);
+    noHpInput.addEventListener('input', cekPerubahan);
+    alamatInput.addEventListener('input', cekPerubahan);
+
+    fotoInput.addEventListener('change', function () {
+        if (fotoInput.files && fotoInput.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                previewFoto.src = e.target.result;
+            };
+            reader.readAsDataURL(fotoInput.files[0]);
+        } else {
+            previewFoto.src = initialFotoSrc;
+        }
+        cekPerubahan();
+    });
+});
+</script>
 
 </body>
 </html>
