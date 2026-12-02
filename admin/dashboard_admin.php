@@ -7,6 +7,7 @@ if (!isset($_SESSION['user']) || $_SESSION['role'] !== 'admin') {
 }
 
 require_once __DIR__ . '/../includes/conn.php';
+require_once __DIR__ . '/../includes/produk_terlaris.php';
 
 // 1. Statistik Global
 
@@ -53,6 +54,9 @@ $q_stok = mysqli_query($conn, "
 ");
 
 $ada_stok_menipis = mysqli_num_rows($q_stok) > 0;
+
+// 4. 5 Produk Terlaris (transaksi Lunas)
+$top_produk = get_produk_terlaris($conn, 5);
 ?>
 
 <!DOCTYPE html>
@@ -235,6 +239,104 @@ body{
     margin-bottom:10px;
 }
 
+.bestseller-card{
+    margin-top:25px;
+}
+
+.bestseller-list{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+}
+
+.bestseller-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:16px;
+    padding:12px 14px;
+    border-radius:14px;
+    background:#fdf8fa;
+    border:1px solid #f4e2ea;
+}
+
+.bestseller-left{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    min-width:0;
+}
+
+.bestseller-rank{
+    width:32px;
+    height:32px;
+    border-radius:10px;
+    background:#ffe5ec;
+    color:#ff4f81;
+    font-weight:700;
+    font-size:13px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+}
+
+.bestseller-rank.top-1{
+    background:#ff4f81;
+    color:#ffffff;
+}
+
+.bestseller-thumb{
+    width:44px;
+    height:44px;
+    border-radius:10px;
+    object-fit:cover;
+    background:#ffffff;
+    border:1px solid #f0dde5;
+    flex-shrink:0;
+}
+
+.bestseller-info{
+    min-width:0;
+}
+
+.bestseller-info h5{
+    font-size:14px;
+    color:#1a0a12;
+    margin-bottom:3px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+
+.bestseller-info p{
+    font-size:12px;
+    color:#8a6070;
+}
+
+.bestseller-metrics{
+    text-align:right;
+    flex-shrink:0;
+}
+
+.bestseller-sold{
+    display:inline-block;
+    background:#eaffea;
+    color:#1e9e54;
+    padding:4px 10px;
+    border-radius:8px;
+    font-size:12px;
+    font-weight:700;
+    margin-bottom:4px;
+}
+
+.bestseller-rev{
+    display:block;
+    font-size:12px;
+    color:#8a6070;
+    font-weight:500;
+}
+
 </style>
 </head>
 
@@ -342,6 +444,45 @@ body{
 
         </div>
 
+    </div>
+
+    <div class="content-card bestseller-card">
+        <div class="card-header">
+            <h3>5 Produk Terlaris</h3>
+            <a href="<?= BASE_URL ?>/admin/laporan.php#print-produk-terlaris">Lihat di laporan &rarr;</a>
+        </div>
+
+        <?php if (count($top_produk) > 0): ?>
+            <div class="bestseller-list">
+                <?php foreach ($top_produk as $index => $item):
+                    $rank = $index + 1;
+                    $img_file = $item['gambar'];
+                    $has_img = $img_file !== '' && file_exists(__DIR__ . '/../assets/gambar/' . $img_file);
+                ?>
+                    <div class="bestseller-item">
+                        <div class="bestseller-left">
+                            <span class="bestseller-rank <?= $rank === 1 ? 'top-1' : ''; ?>">#<?= $rank; ?></span>
+                            <?php if ($has_img): ?>
+                                <img class="bestseller-thumb" src="<?= BASE_URL ?>/assets/gambar/<?= rawurlencode($img_file); ?>" alt="<?= htmlspecialchars($item['nama_produk'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <?php endif; ?>
+                            <div class="bestseller-info">
+                                <h5><?= htmlspecialchars($item['nama_produk'], ENT_QUOTES, 'UTF-8'); ?></h5>
+                                <p>Rp <?= number_format($item['harga'], 0, ',', '.'); ?> &bull; Sisa stok: <?= $item['stok']; ?></p>
+                            </div>
+                        </div>
+
+                        <div class="bestseller-metrics">
+                            <span class="bestseller-sold"><?= $item['total_terjual']; ?> terjual</span>
+                            <span class="bestseller-rev">Omzet Rp <?= number_format($item['total_pendapatan'], 0, ',', '.'); ?></span>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <div class="empty-state">
+                <p style="color:#8a6070; font-size:14px;">Belum ada data penjualan dari transaksi yang berhasil (Lunas).</p>
+            </div>
+        <?php endif; ?>
     </div>
 
 </div>

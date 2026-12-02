@@ -7,6 +7,7 @@ if (!isset($_SESSION['user']) || $_SESSION['role'] !== 'admin') {
 }
 
 require_once __DIR__ . '/../includes/conn.php';
+require_once __DIR__ . '/../includes/produk_terlaris.php';
 
 $limit = 6;
 $page_keu = max(1, (int)($_GET['page_keu'] ?? 1));
@@ -106,6 +107,11 @@ $produk_terlaris = mysqli_query($conn, "
 ");
 
 $grand_total = (int)($pendapatan['total_pendapatan'] ?? 0);
+
+// ==========================
+// 5 PRODUK TERLARIS (Lunas)
+// ==========================
+$top_5_produk = get_produk_terlaris($conn, 5);
 ?>
 
 <!DOCTYPE html>
@@ -446,6 +452,44 @@ td{
             </tbody>
         </table>
         <?php renderPagination($page_trx, $total_pages_trx, 'page_trx', 'print-transaksi'); ?>
+    </div>
+
+    <!-- 5 PRODUK TERLARIS -->
+    <div class="card-box" id="print-produk-terlaris">
+        <div class="section-header">
+            <div class="section-title">5 Produk Terlaris (Transaksi Lunas)</div>
+            <button class="btn-print-sub" onclick="printSpesifik('print-produk-terlaris')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                <span>Cetak</span>
+            </button>
+        </div>
+
+        <?php if (count($top_5_produk) > 0): ?>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Peringkat</th>
+                        <th>Produk</th>
+                        <th>Jumlah Terjual</th>
+                        <th>Total Pendapatan</th>
+                        <th>Sisa Stok</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($top_5_produk as $idx => $top): ?>
+                    <tr>
+                        <td><strong>#<?= $idx + 1; ?></strong></td>
+                        <td><?= htmlspecialchars($top['nama_produk'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><span class="badge lunas"><?= $top['total_terjual']; ?> terjual</span></td>
+                        <td><strong>Rp <?= number_format($top['total_pendapatan'], 0, ',', '.'); ?></strong></td>
+                        <td><span class="badge menunggu"><?= $top['stok']; ?> tersedia</span></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else: ?>
+            <p style="color:#8a6070; font-size:14px; margin:0;">Belum ada produk terjual pada transaksi yang berstatus Lunas.</p>
+        <?php endif; ?>
     </div>
 
     <!-- LAPORAN PRODUK -->
