@@ -32,13 +32,6 @@ $q_pelanggan = mysqli_query($conn, "
 
 $total_pelanggan = mysqli_fetch_assoc($q_pelanggan)['total'];
 
-$q_konsul = mysqli_query($conn, "
-    SELECT COUNT(*) as total 
-    FROM booking
-");
-
-$total_konsul = mysqli_fetch_assoc($q_konsul)['total'];
-
 // 2. Pesanan Terbaru
 
 $q_pesanan_baru = mysqli_query($conn, "
@@ -60,21 +53,6 @@ $q_stok = mysqli_query($conn, "
 ");
 
 $ada_stok_menipis = mysqli_num_rows($q_stok) > 0;
-
-// 4. Booking Konsultasi
-
-$q_jadwal_hari_ini = mysqli_query($conn, "
-    SELECT b.*, p.nama, j.jam_mulai
-    FROM booking b
-    JOIN jadwal j 
-    ON b.id_jadwal = j.id_jadwal
-    JOIN pelanggan p
-    ON b.id_pelanggan = p.id_pelanggan
-    WHERE b.status = 'Menunggu'
-");
-
-$total_booking = mysqli_num_rows($q_jadwal_hari_ini);
-$ada_jadwal = $total_booking > 0;
 ?>
 
 <!DOCTYPE html>
@@ -126,7 +104,7 @@ body{
 
 .stats-grid{
     display:grid;
-    grid-template-columns:repeat(4,1fr);
+    grid-template-columns:repeat(3,1fr);
     gap:20px;
     margin-bottom:30px;
 }
@@ -153,7 +131,6 @@ body{
 .bg-yellow{ background:#fff5e6; }
 .bg-pink{ background:#ffe5ec; }
 .bg-purple{ background:#f3e8ff; }
-.bg-green{ background:#eaffea; }
 
 .stat-card h4{
     color:#8a6070;
@@ -258,12 +235,6 @@ body{
     margin-bottom:10px;
 }
 
-.notif-booking{
-    color:#ff4f81;
-    font-weight:600;
-    font-size:15px;
-}
-
 </style>
 </head>
 
@@ -306,18 +277,10 @@ body{
             <p><?= $total_pelanggan; ?></p>
         </div>
 
-        <div class="stat-card">
-            <div class="icon-box bg-green">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-            </div>
-            <h4>Konsultasi</h4>
-            <p><?= $total_konsul; ?></p>
-        </div>
-
     </div>
 
     <div class="content-grid">
-        <div class="content-card" style="grid-row: span 2;">
+        <div class="content-card">
             <div class="card-header">
                 <h3>Pesanan Terbaru</h3>
                 <a href="<?= BASE_URL ?>/admin/pesanan.php">Lihat semua →</a>
@@ -373,42 +336,6 @@ body{
                         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2ecc71" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                     </div>
                     Stok aman semua
-                </div>
-
-            <?php endif; ?>
-
-        </div>
-
-        <div class="content-card">
-
-            <div class="card-header">
-                <h3>Konsultasi Hari Ini</h3>
-                <a href="<?= BASE_URL ?>/admin/konsultasi.php">Lihat &rarr;</a>
-            </div>
-
-            <?php if($ada_jadwal): ?>
-
-                <div class="empty-state">
-
-                    <div class="empty-icon">
-                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff4f81" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                    </div>
-
-                    <div class="notif-booking">
-                        Ada <?= $total_booking; ?> pelanggan yang booking konsultasi
-                    </div>
-
-                </div>
-
-            <?php else: ?>
-
-                <div class="empty-state">
-
-                    <div class="empty-icon">
-                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8a6070" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                    </div>
-                    Belum ada booking konsultasi
-
                 </div>
 
             <?php endif; ?>

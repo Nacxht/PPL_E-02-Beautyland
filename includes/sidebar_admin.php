@@ -33,12 +33,6 @@ $current = basename($_SERVER['PHP_SELF']);
     </li>
 
     <li>
-      <a href="<?= BASE_URL ?>/admin/konsultasi.php" <?= $current == 'konsultasi.php' ? 'class="active"' : '' ?>>
-        Konsultasi
-      </a>
-    </li>
-
-    <li>
       <a href="<?= BASE_URL ?>/admin/pengiriman.php" <?= $current == 'pengiriman.php' ? 'class="active"' : '' ?>>
         Pengiriman
       </a>

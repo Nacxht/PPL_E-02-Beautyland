@@ -12,7 +12,6 @@ $limit = 6;
 $page_keu = max(1, (int)($_GET['page_keu'] ?? 1));
 $page_trx = max(1, (int)($_GET['page_trx'] ?? 1));
 $page_prd = max(1, (int)($_GET['page_prd'] ?? 1));
-$page_ksl = max(1, (int)($_GET['page_ksl'] ?? 1));
 
 function buildLaporanUrl(array $overrides): string
 {
@@ -20,7 +19,6 @@ function buildLaporanUrl(array $overrides): string
         'page_keu' => (int)($_GET['page_keu'] ?? 1),
         'page_trx' => (int)($_GET['page_trx'] ?? 1),
         'page_prd' => (int)($_GET['page_prd'] ?? 1),
-        'page_ksl' => (int)($_GET['page_ksl'] ?? 1),
     ];
     foreach ($overrides as $k => $v) {
         $params[$k] = (int)$v;
@@ -54,7 +52,6 @@ $produk = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as total_produ
 $pelanggan = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as total_pelanggan FROM pelanggan"));
 $transaksi = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as total_transaksi FROM transaksi"));
 $pendapatan = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COALESCE(SUM(total_harga), 0) as total_pendapatan FROM transaksi WHERE status_pembayaran='Lunas'"));
-$booking = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as total_booking FROM booking"));
 
 // ==========================
 // LAPORAN KEUANGAN (Lunas)
@@ -106,32 +103,6 @@ $produk_terlaris = mysqli_query($conn, "
     GROUP BY pr.id_produk
     ORDER BY total_terjual DESC
     LIMIT $limit OFFSET $offset_prd
-");
-
-// ==========================
-// DATA KONSULTASI
-// ==========================
-$total_ksl_row = mysqli_fetch_assoc(mysqli_query($conn, "
-    SELECT COUNT(*) as total
-    FROM booking b
-    JOIN pelanggan p ON b.id_pelanggan = p.id_pelanggan
-    JOIN jadwal j ON b.id_jadwal = j.id_jadwal
-"));
-$total_pages_ksl = max(1, (int)ceil(((int)$total_ksl_row['total']) / $limit));
-$page_ksl = min($page_ksl, $total_pages_ksl);
-$offset_ksl = ($page_ksl - 1) * $limit;
-
-$konsultasi = mysqli_query($conn, "
-    SELECT
-        b.*,
-        p.nama as nama_pelanggan,
-        j.tanggal,
-        j.konsultan
-    FROM booking b
-    JOIN pelanggan p ON b.id_pelanggan = p.id_pelanggan
-    JOIN jadwal j ON b.id_jadwal = j.id_jadwal
-    ORDER BY b.id_booking DESC
-    LIMIT $limit OFFSET $offset_ksl
 ");
 
 $grand_total = (int)($pendapatan['total_pendapatan'] ?? 0);
@@ -215,7 +186,7 @@ body{
 
 .stats-grid{
     display:grid;
-    grid-template-columns:repeat(5,1fr);
+    grid-template-columns:repeat(4,1fr);
     gap:20px;
     margin-top:30px;
 }
@@ -368,7 +339,7 @@ td{
     <div class="header-container">
         <div class="header">
             <h1>Laporan Admin</h1>
-            <p>Data penjualan dan konsultasi Beautyland</p>
+            <p>Data penjualan Beautyland</p>
         </div>
     </div>
 
@@ -387,11 +358,6 @@ td{
         <div class="stat-card">
             <h3>Total Transaksi</h3>
             <h1><?= (int)$transaksi['total_transaksi']; ?></h1>
-        </div>
-
-        <div class="stat-card">
-            <h3>Total Booking</h3>
-            <h1><?= (int)$booking['total_booking']; ?></h1>
         </div>
 
         <div class="stat-card">
@@ -513,41 +479,6 @@ td{
             </tbody>
         </table>
         <?php renderPagination($page_prd, $total_pages_prd, 'page_prd', 'print-produk'); ?>
-    </div>
-
-    <!-- LAPORAN KONSULTASI -->
-    <div class="card-box" id="print-konsultasi">
-        <div class="section-header">
-            <div class="section-title">Laporan Konsultasi</div>
-            <button class="btn-print-sub" onclick="printSpesifik('print-konsultasi')">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                <span>Cetak</span>
-            </button>
-        </div>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Pelanggan</th>
-                    <th>Konsultan</th>
-                    <th>Tanggal</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php while ($k = mysqli_fetch_assoc($konsultasi)):
-                $badge = strtolower((string)$k['status']) == 'selesai' ? 'lunas' : 'menunggu';
-            ?>
-                <tr>
-                    <td><?= htmlspecialchars((string)$k['nama_pelanggan'], ENT_QUOTES, 'UTF-8'); ?></td>
-                    <td><?= htmlspecialchars((string)$k['konsultan'], ENT_QUOTES, 'UTF-8'); ?></td>
-                    <td><?= date('d M Y', strtotime($k['tanggal'])); ?></td>
-                    <td><span class="badge <?= $badge; ?>"><?= htmlspecialchars((string)$k['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
-                </tr>
-            <?php endwhile; ?>
-            </tbody>
-        </table>
-        <?php renderPagination($page_ksl, $total_pages_ksl, 'page_ksl', 'print-konsultasi'); ?>
     </div>
 
 </div>

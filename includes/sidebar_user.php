@@ -39,18 +39,6 @@ $current = basename($_SERVER['PHP_SELF']);
         Pesanan Saya
       </a>
     </li>
-
-    <li>
-      <a href="<?= BASE_URL ?>/pelanggan/booking_konsul.php" <?= $current == 'booking_konsul.php' ? 'class="active"' : '' ?>>
-        Booking Konsultasi
-      </a>
-    </li>
-
-    <li>
-      <a href="<?= BASE_URL ?>/pelanggan/riwayat_konsul.php" <?= $current == 'riwayat_konsul.php' ? 'class="active"' : '' ?>>
-        Riwayat Konsultasi
-      </a>
-    </li>
   </ul>
 
   <div class="sidebar-footer">
