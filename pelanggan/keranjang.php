@@ -88,32 +88,29 @@ if(isset($_GET['tambah'])){
 // ======================================
 if(isset($_GET['kurang'])){
 
-    $id_keranjang = $_GET['kurang'];
+    $id_keranjang = (int)$_GET['kurang'];
 
-    // AMBIL JUMLAH SEKARANG
-    $cek = mysqli_query($conn, "
-        SELECT jumlah
-        FROM keranjang
-        WHERE id_keranjang='$id_keranjang'
-    ");
-
-    $dataJumlah = mysqli_fetch_assoc($cek);
-
-    if($dataJumlah['jumlah'] > 1){
-
-        mysqli_query($conn, "
-            UPDATE keranjang
-            SET jumlah = jumlah - 1
-            WHERE id_keranjang='$id_keranjang'
+    if ($id_keranjang > 0) {
+        $stmt_cek = $conn->prepare("
+            SELECT jumlah
+            FROM keranjang
+            WHERE id_keranjang = ? AND id_pelanggan = ?
         ");
+        $stmt_cek->bind_param("ii", $id_keranjang, $id_pelanggan);
+        $stmt_cek->execute();
+        $dataJumlah = $stmt_cek->get_result()->fetch_assoc();
+        $stmt_cek->close();
 
-    }else{
-
-        // kalau jumlah tinggal 1 → hapus
-        mysqli_query($conn, "
-            DELETE FROM keranjang
-            WHERE id_keranjang='$id_keranjang'
-        ");
+        if ($dataJumlah && (int)$dataJumlah['jumlah'] > 1) {
+            $stmt_upd = $conn->prepare("
+                UPDATE keranjang
+                SET jumlah = jumlah - 1
+                WHERE id_keranjang = ? AND id_pelanggan = ?
+            ");
+            $stmt_upd->bind_param("ii", $id_keranjang, $id_pelanggan);
+            $stmt_upd->execute();
+            $stmt_upd->close();
+        }
     }
 
     header("Location: keranjang.php");
@@ -343,6 +340,113 @@ body{
     border:1px dashed #f0dde5;
 }
 
+/* Custom Modal */
+.custom-modal-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(26,10,18,0.45);
+    backdrop-filter:blur(3px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    z-index:9999;
+    opacity:0;
+    visibility:hidden;
+    transition:opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.custom-modal-overlay.is-open{
+    opacity:1;
+    visibility:visible;
+}
+
+.custom-modal-card{
+    background:#ffffff;
+    border:1px solid rgba(240,221,229,0.9);
+    border-radius:22px;
+    padding:28px;
+    width:100%;
+    max-width:400px;
+    box-shadow:0 20px 50px rgba(26,10,18,0.18);
+    transform:scale(0.95);
+    transition:transform 0.2s ease;
+    text-align:center;
+    box-sizing:border-box;
+}
+
+.custom-modal-overlay.is-open .custom-modal-card{
+    transform:scale(1);
+}
+
+.custom-modal-icon{
+    width:48px;
+    height:48px;
+    margin:0 auto 14px;
+    border-radius:14px;
+    background:#fff0f5;
+    color:#ff4f81;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:22px;
+    font-weight:700;
+}
+
+.custom-modal-title{
+    font-family:'Playfair Display',serif;
+    font-size:20px;
+    font-weight:700;
+    color:#1a0a12;
+    margin:0 0 8px 0;
+}
+
+.custom-modal-message{
+    font-size:14px;
+    color:#8a6070;
+    line-height:1.5;
+    margin:0 0 22px 0;
+    word-break:break-word;
+}
+
+.custom-modal-actions{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+}
+
+.custom-modal-btn{
+    flex:1;
+    padding:11px 18px;
+    border-radius:12px;
+    border:none;
+    font-family:'DM Sans',sans-serif;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background 0.2s ease;
+}
+
+.custom-modal-btn-primary{
+    background:#ff4f81;
+    color:#ffffff;
+}
+
+.custom-modal-btn-primary:hover{
+    background:#e63e6d;
+}
+
+.custom-modal-btn-secondary{
+    background:#fbf6f8;
+    color:#8a6070;
+    border:1px solid #f0dde5;
+}
+
+.custom-modal-btn-secondary:hover{
+    background:#f5eaf0;
+    color:#1a0a12;
+}
+
 </style>
 
 </head>
@@ -418,6 +522,7 @@ body{
 
                 <!-- MINUS -->
                 <a href="<?= BASE_URL ?>/pelanggan/keranjang.php?kurang=<?= $row['id_keranjang']; ?>"
+                onclick="if (<?= (int)$row['jumlah']; ?> <= 1) { showAlertModal('Jumlah Minimal', 'Minimal 1'); return false; }"
                 style="
                 background:#ffe8ee;
                 color:#ff4f81;
@@ -472,7 +577,7 @@ body{
             <a
                 href="<?= BASE_URL ?>/pelanggan/keranjang.php?hapus=<?= $row['id_keranjang']; ?>"
                 class="btn-hapus"
-                onclick="return confirm('Yakin ingin menghapus item ini dari keranjang?');"
+                onclick="const url = this.href; showConfirmModal('Hapus Produk', 'Yakin ingin menghapus item ini dari keranjang?', function() { window.location.href = url; }); return false;"
             >
                 Hapus
             </a>
@@ -566,8 +671,95 @@ body{
 </div>
 
 
+<div id="customModal" class="custom-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="customModalTitle" aria-describedby="customModalMessage" hidden>
+    <div class="custom-modal-card">
+        <div class="custom-modal-icon" id="customModalIcon" aria-hidden="true">!</div>
+        <h3 class="custom-modal-title" id="customModalTitle">Pemberitahuan</h3>
+        <p class="custom-modal-message" id="customModalMessage"></p>
+        <div class="custom-modal-actions">
+            <button type="button" class="custom-modal-btn custom-modal-btn-secondary" id="customModalCancel" hidden>Batal</button>
+            <button type="button" class="custom-modal-btn custom-modal-btn-primary" id="customModalConfirm">OK</button>
+        </div>
+    </div>
+</div>
+
 <!-- JAVASCRIPT -->
 <script>
+
+(() => {
+    const overlay = document.getElementById('customModal');
+    const iconEl = document.getElementById('customModalIcon');
+    const titleEl = document.getElementById('customModalTitle');
+    const msgEl = document.getElementById('customModalMessage');
+    const btnCancel = document.getElementById('customModalCancel');
+    const btnConfirm = document.getElementById('customModalConfirm');
+
+    let onConfirmCb = null;
+    let onCloseCb = null;
+    let lastFocusedEl = null;
+
+    function closeModal(confirmed) {
+        overlay.classList.remove('is-open');
+        overlay.hidden = true;
+        const confirmFn = onConfirmCb;
+        const closeFn = onCloseCb;
+        const prevFocus = lastFocusedEl;
+        onConfirmCb = null;
+        onCloseCb = null;
+        lastFocusedEl = null;
+
+        if (confirmed && typeof confirmFn === 'function') {
+            confirmFn();
+            return;
+        }
+        if (typeof closeFn === 'function') {
+            closeFn();
+        } else if (prevFocus && typeof prevFocus.focus === 'function') {
+            prevFocus.focus();
+        }
+    }
+
+    window.showAlertModal = function (title, message, onClose) {
+        lastFocusedEl = document.activeElement;
+        iconEl.textContent = '!';
+        titleEl.textContent = String(title || 'Pemberitahuan');
+        msgEl.textContent = String(message || '');
+        btnCancel.hidden = true;
+        btnConfirm.textContent = 'OK';
+        onConfirmCb = null;
+        onCloseCb = typeof onClose === 'function' ? onClose : null;
+        overlay.hidden = false;
+        requestAnimationFrame(() => overlay.classList.add('is-open'));
+        btnConfirm.focus();
+    };
+
+    window.showConfirmModal = function (title, message, onConfirm) {
+        lastFocusedEl = document.activeElement;
+        iconEl.textContent = '?';
+        titleEl.textContent = String(title || 'Konfirmasi');
+        msgEl.textContent = String(message || '');
+        btnCancel.hidden = false;
+        btnConfirm.textContent = 'Ya, Hapus';
+        onConfirmCb = typeof onConfirm === 'function' ? onConfirm : null;
+        onCloseCb = null;
+        overlay.hidden = false;
+        requestAnimationFrame(() => overlay.classList.add('is-open'));
+        btnCancel.focus();
+    };
+
+    btnConfirm.addEventListener('click', () => closeModal(true));
+    btnCancel.addEventListener('click', () => closeModal(false));
+
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closeModal(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !overlay.hidden) {
+            closeModal(false);
+        }
+    });
+})();
 
 const checkbox = document.querySelectorAll('.pilih-item');
 
@@ -614,29 +806,31 @@ checkbox.forEach(function(box){
 
 
 // VALIDASI SUBMIT
-formCheckout.addEventListener('submit', function(e){
+if (formCheckout) {
+    formCheckout.addEventListener('submit', function(e){
 
-    let adaDipilih = false;
+        let adaDipilih = false;
 
-    checkbox.forEach(function(box){
+        checkbox.forEach(function(box){
 
-        if(box.checked){
+            if(box.checked){
 
-            adaDipilih = true;
+                adaDipilih = true;
+
+            }
+
+        });
+
+        if(!adaDipilih){
+
+            e.preventDefault();
+
+            showAlertModal('Belum Ada Produk', 'Pilih minimal 1 produk terlebih dahulu!');
 
         }
 
     });
-
-    if(!adaDipilih){
-
-        e.preventDefault();
-
-        alert('Pilih minimal 1 produk terlebih dahulu!');
-
-    }
-
-});
+}
 
 </script>
 

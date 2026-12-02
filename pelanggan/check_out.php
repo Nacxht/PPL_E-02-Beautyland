@@ -598,6 +598,113 @@ foreach ($items as $item) {
                 grid-template-columns: 1fr;
             }
         }
+
+        /* Custom Modal */
+        .custom-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(26, 10, 18, 0.45);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+
+        .custom-modal-overlay.is-open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .custom-modal-card {
+            background: #ffffff;
+            border: 1px solid rgba(240, 221, 229, 0.9);
+            border-radius: 22px;
+            padding: 28px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 50px rgba(26, 10, 18, 0.18);
+            transform: scale(0.95);
+            transition: transform 0.2s ease;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .custom-modal-overlay.is-open .custom-modal-card {
+            transform: scale(1);
+        }
+
+        .custom-modal-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 14px;
+            border-radius: 14px;
+            background: #fff0f5;
+            color: #ff4f81;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .custom-modal-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a0a12;
+            margin: 0 0 8px 0;
+        }
+
+        .custom-modal-message {
+            font-size: 14px;
+            color: #8a6070;
+            line-height: 1.5;
+            margin: 0 0 22px 0;
+            word-break: break-word;
+        }
+
+        .custom-modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .custom-modal-btn {
+            flex: 1;
+            padding: 11px 18px;
+            border-radius: 12px;
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .custom-modal-btn-primary {
+            background: #ff4f81;
+            color: #ffffff;
+        }
+
+        .custom-modal-btn-primary:hover {
+            background: #e63e6d;
+        }
+
+        .custom-modal-btn-secondary {
+            background: #fbf6f8;
+            color: #8a6070;
+            border: 1px solid #f0dde5;
+        }
+
+        .custom-modal-btn-secondary:hover {
+            background: #f5eaf0;
+            color: #1a0a12;
+        }
     </style>
 
     <script>
@@ -670,7 +777,7 @@ foreach ($items as $item) {
             let current = parseInt(input.value);
             let batas = maxStok[index] ?? 0;
             if (batas > 0 && current >= batas) {
-                alert('Jumlah melebihi stok tersedia (' + batas + ').');
+                showAlertModal('Stok Terbatas', 'Jumlah melebihi stok tersedia (' + batas + ').');
                 return;
             }
             input.value = current + 1;
@@ -684,14 +791,18 @@ foreach ($items as $item) {
                 input.value = jumlah - 1;
                 updateSubtotal(input, hargaItem, index);
             } else {
-                alert('Minimal 1');
+                showAlertModal('Jumlah Minimal', 'Minimal 1');
             }
         }
 
         function hapusItemCheckout(idProduk, namaProduk) {
-            if (confirm('Yakin ingin menghapus "' + namaProduk + '" dari daftar checkout?')) {
-                window.location.href = 'check_out.php?hapus_item=' + encodeURIComponent(idProduk);
-            }
+            showConfirmModal(
+                'Hapus Produk',
+                'Yakin ingin menghapus "' + namaProduk + '" dari daftar checkout?',
+                function () {
+                    window.location.href = 'check_out.php?hapus_item=' + encodeURIComponent(idProduk);
+                }
+            );
         }
     </script>
 </head>
@@ -986,13 +1097,21 @@ foreach ($items as $item) {
                     const hargaVal = (document.getElementById('ongkirHarga')?.value || '').trim();
                     if (alamatVal.length < 5) {
                         e.preventDefault();
-                        alert('Alamat pengiriman harus diisi dengan lengkap (minimal 5 karakter).');
-                        document.getElementById('alamatPengiriman')?.focus();
+                        showAlertModal(
+                            'Alamat Belum Lengkap',
+                            'Alamat pengiriman harus diisi dengan lengkap (minimal 5 karakter).',
+                            function () {
+                                document.getElementById('alamatPengiriman')?.focus();
+                            }
+                        );
                         return;
                     }
                     if (!destVal || hargaVal === '' || ongkirTerpilih === null) {
                         e.preventDefault();
-                        alert('Silakan pilih lokasi tujuan dan layanan pengiriman terlebih dahulu.');
+                        showAlertModal(
+                            'Pengiriman Belum Dipilih',
+                            'Silakan pilih lokasi tujuan dan layanan pengiriman terlebih dahulu.'
+                        );
                     }
                 });
             }
@@ -1139,6 +1258,95 @@ foreach ($items as $item) {
             })();
         </script>
     </div>
+
+    <div id="customModal" class="custom-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="customModalTitle" aria-describedby="customModalMessage" hidden>
+        <div class="custom-modal-card">
+            <div class="custom-modal-icon" id="customModalIcon" aria-hidden="true">!</div>
+            <h3 class="custom-modal-title" id="customModalTitle">Pemberitahuan</h3>
+            <p class="custom-modal-message" id="customModalMessage"></p>
+            <div class="custom-modal-actions">
+                <button type="button" class="custom-modal-btn custom-modal-btn-secondary" id="customModalCancel" hidden>Batal</button>
+                <button type="button" class="custom-modal-btn custom-modal-btn-primary" id="customModalConfirm">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const overlay = document.getElementById('customModal');
+            const iconEl = document.getElementById('customModalIcon');
+            const titleEl = document.getElementById('customModalTitle');
+            const msgEl = document.getElementById('customModalMessage');
+            const btnCancel = document.getElementById('customModalCancel');
+            const btnConfirm = document.getElementById('customModalConfirm');
+
+            let onConfirmCb = null;
+            let onCloseCb = null;
+            let lastFocusedEl = null;
+
+            function closeModal(confirmed) {
+                overlay.classList.remove('is-open');
+                overlay.hidden = true;
+                const confirmFn = onConfirmCb;
+                const closeFn = onCloseCb;
+                const prevFocus = lastFocusedEl;
+                onConfirmCb = null;
+                onCloseCb = null;
+                lastFocusedEl = null;
+
+                if (confirmed && typeof confirmFn === 'function') {
+                    confirmFn();
+                    return;
+                }
+                if (typeof closeFn === 'function') {
+                    closeFn();
+                } else if (prevFocus && typeof prevFocus.focus === 'function') {
+                    prevFocus.focus();
+                }
+            }
+
+            window.showAlertModal = function (title, message, onClose) {
+                lastFocusedEl = document.activeElement;
+                iconEl.textContent = '!';
+                titleEl.textContent = String(title || 'Pemberitahuan');
+                msgEl.textContent = String(message || '');
+                btnCancel.hidden = true;
+                btnConfirm.textContent = 'OK';
+                onConfirmCb = null;
+                onCloseCb = typeof onClose === 'function' ? onClose : null;
+                overlay.hidden = false;
+                requestAnimationFrame(() => overlay.classList.add('is-open'));
+                btnConfirm.focus();
+            };
+
+            window.showConfirmModal = function (title, message, onConfirm) {
+                lastFocusedEl = document.activeElement;
+                iconEl.textContent = '?';
+                titleEl.textContent = String(title || 'Konfirmasi');
+                msgEl.textContent = String(message || '');
+                btnCancel.hidden = false;
+                btnConfirm.textContent = 'Ya, Hapus';
+                onConfirmCb = typeof onConfirm === 'function' ? onConfirm : null;
+                onCloseCb = null;
+                overlay.hidden = false;
+                requestAnimationFrame(() => overlay.classList.add('is-open'));
+                btnCancel.focus();
+            };
+
+            btnConfirm.addEventListener('click', () => closeModal(true));
+            btnCancel.addEventListener('click', () => closeModal(false));
+
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) closeModal(false);
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !overlay.hidden) {
+                    closeModal(false);
+                }
+            });
+        })();
+    </script>
 
 </body>
 </html>
