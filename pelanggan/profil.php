@@ -81,7 +81,7 @@ $data = mysqli_fetch_assoc($q_profil);
 
 <meta charset="UTF-8">
 
-<title>Profil Saya</title>
+<title>Profil Saya - Beautyland</title>
 
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 

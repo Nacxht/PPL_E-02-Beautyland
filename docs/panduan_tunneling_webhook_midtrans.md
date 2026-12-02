@@ -1,6 +1,6 @@
 # Panduan Tunnelling Webhook Midtrans Sandbox
 
-**Proyek:** Beautyland (MAARS Beauty)  
+**Proyek:** Beautyland  
 **Tujuan:** Menghubungkan server Midtrans Sandbox ke endpoint webhook lokal (`midtrans_notification.php`) menggunakan reverse proxy tunneling.
 
 ---

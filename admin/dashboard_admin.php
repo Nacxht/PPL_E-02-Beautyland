@@ -83,7 +83,7 @@ $ada_jadwal = $total_booking > 0;
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Dashboard Admin - MAARS Beauty</title>
+<title>Dashboard Admin - Beautyland</title>
 
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 
@@ -276,32 +276,40 @@ body{
     <div class="topbar-modern">
         <div class="header-text">
             <h1>Dashboard</h1>
-            <p>Selamat datang kembali, Admin 👋</p>
+            <p>Selamat datang kembali, Admin</p>
         </div>
     </div>
 
     <div class="stats-grid">
 
         <div class="stat-card">
-            <div class="icon-box bg-yellow">💰</div>
+            <div class="icon-box bg-yellow">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+            </div>
             <h4>Total Penjualan</h4>
             <p>Rp <?= number_format($total_penjualan,0,',','.'); ?></p>
         </div>
 
         <div class="stat-card">
-            <div class="icon-box bg-pink">📦</div>
+            <div class="icon-box bg-pink">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+            </div>
             <h4>Total Pesanan</h4>
             <p><?= $total_pesanan; ?></p>
         </div>
 
         <div class="stat-card">
-            <div class="icon-box bg-purple">👥</div>
+            <div class="icon-box bg-purple">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </div>
             <h4>Total Pelanggan</h4>
             <p><?= $total_pelanggan; ?></p>
         </div>
 
         <div class="stat-card">
-            <div class="icon-box bg-green">💬</div>
+            <div class="icon-box bg-green">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            </div>
             <h4>Konsultasi</h4>
             <p><?= $total_konsul; ?></p>
         </div>
@@ -340,8 +348,8 @@ body{
         <div class="content-card">
 
             <div class="card-header">
-                <h3>Stok Menipis ⚠️</h3>
-                <a href="<?= BASE_URL ?>/admin/produk.php">Kelola →</a>
+                <h3>Stok Menipis</h3>
+                <a href="<?= BASE_URL ?>/admin/produk.php">Kelola &rarr;</a>
             </div>
 
             <?php if($ada_stok_menipis): ?>
@@ -361,7 +369,9 @@ body{
             <?php else: ?>
 
                 <div class="empty-state">
-                    <div class="empty-icon">✅</div>
+                    <div class="empty-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2ecc71" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    </div>
                     Stok aman semua
                 </div>
 
@@ -373,14 +383,16 @@ body{
 
             <div class="card-header">
                 <h3>Konsultasi Hari Ini</h3>
-                <a href="<?= BASE_URL ?>/admin/konsultasi.php">Lihat →</a>
+                <a href="<?= BASE_URL ?>/admin/konsultasi.php">Lihat &rarr;</a>
             </div>
 
             <?php if($ada_jadwal): ?>
 
                 <div class="empty-state">
 
-                    <div class="empty-icon"> 🔔 </div>
+                    <div class="empty-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff4f81" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    </div>
 
                     <div class="notif-booking">
                         Ada <?= $total_booking; ?> pelanggan yang booking konsultasi
@@ -392,7 +404,9 @@ body{
 
                 <div class="empty-state">
 
-                    <div class="empty-icon"> 💬  </div>
+                    <div class="empty-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8a6070" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                    </div>
                     Belum ada booking konsultasi
 
                 </div>

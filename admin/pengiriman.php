@@ -10,7 +10,6 @@ require_once __DIR__ . '/../includes/conn.php';
 
 if(isset($_POST['simpan'])){
     $id_pengiriman      = (int)($_POST['id_pengiriman'] ?? 0);
-    $jasa_kirim         = trim((string)($_POST['jasa_kirim'] ?? ''));
     $nomor_resi         = trim((string)($_POST['nomor_resi'] ?? ''));
     $status_pengiriman  = trim((string)($_POST['status_pengiriman'] ?? ''));
 
@@ -36,14 +35,16 @@ if(isset($_POST['simpan'])){
             if ($data_cek['status_pengiriman'] !== 'Selesai') {
                 $stmt_up = $conn->prepare("
                     UPDATE pengiriman
-                    SET jasa_kirim = ?,
-                        nomor_resi = ?,
+                    SET nomor_resi = ?,
                         status_pengiriman = ?,
-                        tanggal_kirim = NOW()
+                        tanggal_kirim = CASE
+                            WHEN ? IN ('Dikirim', 'Selesai') AND tanggal_kirim IS NULL THEN NOW()
+                            ELSE tanggal_kirim
+                        END
                     WHERE id_pengiriman = ?
                 ");
                 if ($stmt_up) {
-                    $stmt_up->bind_param("sssi", $jasa_kirim, $nomor_resi, $status_pengiriman, $id_pengiriman);
+                    $stmt_up->bind_param("sssi", $nomor_resi, $status_pengiriman, $status_pengiriman, $id_pengiriman);
                     $stmt_up->execute();
                     $stmt_up->close();
                 }
@@ -69,7 +70,7 @@ $data = mysqli_query($conn, "
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Data Pengiriman</title>
+    <title>Data Pengiriman - Beautyland</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/sidebar.css">
@@ -100,7 +101,7 @@ $data = mysqli_query($conn, "
 <div class="main">
     <div class="header">
         <h1>Data Pengiriman</h1>
-        <p>Kelola pengiriman pesanan pelanggan ✨</p>
+        <p>Kelola pengiriman pesanan pelanggan</p>
     </div>
 
     <?php if(mysqli_num_rows($data) > 0): ?>
@@ -110,7 +111,7 @@ $data = mysqli_query($conn, "
             $is_lunas     = ($pay_status === 'lunas');
             $is_blocked   = !$is_lunas;
             $is_disabled  = ($is_selesai || $is_blocked);
-            $resi_otomatis = !empty($row['nomor_resi']) ? $row['nomor_resi'] : 'MB-131' . str_pad((string)$row['id_pengiriman'], 5, '0', STR_PAD_LEFT);
+            $resi_otomatis = !empty($row['nomor_resi']) ? $row['nomor_resi'] : 'BL-131' . str_pad((string)$row['id_pengiriman'], 5, '0', STR_PAD_LEFT);
         ?>
         <div class="card">
             <div class="card-top">
@@ -124,21 +125,19 @@ $data = mysqli_query($conn, "
             </div>
 
             <div class="info-box">
-                <div class="info-item"><span>Nama Pelanggan</span><strong><?= $row['nama']; ?></strong></div>
+                <div class="info-item"><span>Nama Pelanggan</span><strong><?= htmlspecialchars((string)$row['nama'], ENT_QUOTES, 'UTF-8'); ?></strong></div>
                 <div class="info-item"><span>Total Belanja</span><strong>Rp <?= number_format($row['total_harga'],0,',','.'); ?></strong></div>
-                <div class="info-item" style="grid-column:1/-1;"><span>Alamat Tujuan</span><strong><?= $row['alamat_tujuan']; ?></strong></div>
+                <div class="info-item"><span>Kecamatan / Kota Tujuan</span><strong><?= htmlspecialchars(trim((string)($row['tujuan_lokasi'] ?? '')) !== '' ? (string)$row['tujuan_lokasi'] : '-', ENT_QUOTES, 'UTF-8'); ?></strong></div>
+                <div class="info-item"><span>Alamat Tujuan</span><strong><?= htmlspecialchars((string)($row['alamat_tujuan'] ?? '-'), ENT_QUOTES, 'UTF-8'); ?></strong></div>
             </div>
 
             <form method="POST">
                 <input type="hidden" name="id_pengiriman" value="<?= $row['id_pengiriman']; ?>">
                 <div class="form-grid">
                     <div class="input-group">
-                        <label>Jasa Kirim</label>
-                        <select name="jasa_kirim" <?= $is_disabled ? 'disabled' : 'required'; ?>>
-                            <option value="JNE" <?= $row['jasa_kirim'] == 'JNE' ? 'selected' : ''; ?>>JNE</option>
-                            <option value="J&T" <?= $row['jasa_kirim'] == 'J&T' ? 'selected' : ''; ?>>J&T</option>
-                            <option value="SiCepat" <?= $row['jasa_kirim'] == 'SiCepat' ? 'selected' : ''; ?>>SiCepat</option>
-                        </select>
+                        <label>Jasa Kirim (Pilihan Pelanggan)</label>
+                        <?php $kurir_tercatat = trim((string)($row['jasa_kirim'] ?? '')); ?>
+                        <input type="text" value="<?= htmlspecialchars($kurir_tercatat !== '' ? $kurir_tercatat : '-', ENT_QUOTES, 'UTF-8'); ?>" readonly style="background:#f9f9f9; cursor:not-allowed;">
                     </div>
 
                     <div class="input-group">
@@ -168,7 +167,7 @@ $data = mysqli_query($conn, "
         </div>
         <?php endwhile; ?>
     <?php else: ?>
-        <div class="empty"><h3>Belum ada data pengiriman 😢</h3></div>
+        <div class="empty"><h3>Belum ada data pengiriman</h3></div>
     <?php endif; ?>
 </div>
 

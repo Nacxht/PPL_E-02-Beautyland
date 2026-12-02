@@ -12,6 +12,8 @@ if (!isset($_SESSION['user']) || $_SESSION['role'] !== 'pelanggan') {
 $id_pelanggan = (int)$_SESSION['id_pelanggan'];
 $existing_snap_token = '';
 $order_id = '';
+$ongkir_info = null;
+$total_produk_display = null;
 
 if (isset($_SESSION['pending_order'])) {
     if ((int)($_SESSION['pending_order']['id_pelanggan'] ?? 0) !== $id_pelanggan) {
@@ -21,6 +23,10 @@ if (isset($_SESSION['pending_order'])) {
     }
     $total_harga = (int)$_SESSION['pending_order']['total_harga'];
     $kode_pembayaran = $_SESSION['pending_order']['kode_pembayaran'];
+    $ongkir_info = $_SESSION['pending_order']['ongkir'] ?? null;
+    $total_produk_display = isset($_SESSION['pending_order']['total_produk'])
+        ? (int)$_SESSION['pending_order']['total_produk']
+        : null;
     $id_transaksi = 0;
 } elseif (isset($_GET['id'])) {
     $id = (int)$_GET['id'];
@@ -65,7 +71,7 @@ $clientKey = \Midtrans\Config::$clientKey;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pembayaran Midtrans - MAARS Beauty</title>
+    <title>Pembayaran Midtrans - Beautyland</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css">
     <script src="<?= $snapJsUrl ?>" data-client-key="<?= htmlspecialchars($clientKey) ?>"></script>
@@ -222,6 +228,14 @@ $clientKey = \Midtrans\Config::$clientKey;
     <div class="total-box">
         <div class="total-label">Total Pembayaran</div>
         <div class="total-amount">Rp <?= number_format($total_harga, 0, ',', '.') ?></div>
+        <?php if (is_array($ongkir_info) && $total_produk_display !== null): ?>
+            <div style="font-size:12px; color:#8a6070; margin-bottom:10px; line-height:1.6;">
+                Produk: <b>Rp <?= number_format($total_produk_display, 0, ',', '.') ?></b>
+                &bull;
+                Ongkir (<?= htmlspecialchars(strtoupper((string)($ongkir_info['kurir'] ?? '')) . ' ' . (string)($ongkir_info['service'] ?? '')) ?>):
+                <b>Rp <?= number_format((int)($ongkir_info['harga'] ?? 0), 0, ',', '.') ?></b>
+            </div>
+        <?php endif; ?>
         <div class="order-code">Kode: <strong><?= htmlspecialchars($kode_pembayaran) ?></strong></div>
     </div>
 

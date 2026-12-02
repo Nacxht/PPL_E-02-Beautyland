@@ -83,7 +83,7 @@ $q_jadwal = mysqli_query($conn, "
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Booking Konsultasi - MAARS Beauty</title>
+<title>Booking Konsultasi - Beautyland</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css">
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/sidebar.css">
@@ -114,7 +114,7 @@ tr:hover { background:#fcfcfc; }
 <div class="main">
     <div class="header-text">
         <h1>Booking Konsultasi</h1>
-        <p>Pilih jadwal konsultasi yang tersedia ✨</p>
+        <p>Pilih jadwal konsultasi yang tersedia</p>
     </div>
 
     <div class="card-box">

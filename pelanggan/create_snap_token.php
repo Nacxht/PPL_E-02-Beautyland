@@ -373,6 +373,10 @@ $ongkir_item = [
 ];
 $ongkir_harga_valid = (int)$ongkirValid['ongkir'];
 $ongkir_jasa_kirim = mb_substr(strtoupper((string)$ongkirValid['kode']) . ' - ' . (string)$ongkirValid['service'], 0, 50);
+$tujuan_lokasi = mb_substr(trim((string)($ongkir_raw['destination_label'] ?? '')), 0, 255);
+if ($tujuan_lokasi === '') {
+    $tujuan_lokasi = null;
+}
 
 // Durasi kedaluwarsa transaksi dan reservasi (default 24 jam / 86400 detik)
 $expiry_duration = (int)($_ENV['MIDTRANS_EXPIRY_DURATION'] ?? 86400);
@@ -381,7 +385,7 @@ if ($expiry_duration <= 0) {
 }
 $snap_expires_at = date('Y-m-d H:i:s', time() + $expiry_duration);
 
-$kode_pembayaran = (string)($_SESSION['pending_order']['kode_pembayaran'] ?? ("MB-" . strtoupper(substr(md5(rand()), 0, 8))));
+$kode_pembayaran = (string)($_SESSION['pending_order']['kode_pembayaran'] ?? ("BL-" . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8))));
 
 // =============================================================================
 // 7. TAHAP 1: PERSISTENSI LOKAL & RESERVASI STOK (Atomik MySQL Transaction)
@@ -506,10 +510,11 @@ try {
             id_transaksi,
             jasa_kirim,
             alamat_tujuan,
+            tujuan_lokasi,
             status_pengiriman
-        ) VALUES (?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?)
     ");
-    $stmt_ship->bind_param("isss", $id_transaksi, $ongkir_jasa_kirim, $alamat_pengiriman, $status_pengiriman);
+    $stmt_ship->bind_param("issss", $id_transaksi, $ongkir_jasa_kirim, $alamat_pengiriman, $tujuan_lokasi, $status_pengiriman);
     $stmt_ship->execute();
     $stmt_ship->close();
 
@@ -898,7 +903,7 @@ try {
     $conn->commit();
 
     // Hapus pending_order karena transaksi Midtrans sudah resmi terbentuk dan tersimpan
-    unset($_SESSION['pending_order']);
+    unset($_SESSION['pending_order'], $_SESSION['checkout_selection']);
 
     ob_clean();
     echo json_encode([

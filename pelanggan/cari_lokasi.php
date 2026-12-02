@@ -10,6 +10,8 @@ if (!isset($_SESSION['id_pelanggan']) || ($_SESSION['role'] ?? '') !== 'pelangga
     exit;
 }
 
+session_write_close();
+
 require_once __DIR__ . '/../includes/ongkir_service.php';
 
 $keyword = trim((string)($_GET['q'] ?? ''));
@@ -24,6 +26,10 @@ try {
     echo json_encode(['success' => true, 'data' => $lokasi], JSON_UNESCAPED_UNICODE);
 } catch (InvalidArgumentException $e) {
     http_response_code(422);
+    echo json_encode(['success' => false, 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+} catch (RuntimeException $e) {
+    error_log('PPL-11 lokasi: ' . $e->getMessage());
+    http_response_code(502);
     echo json_encode(['success' => false, 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
     error_log('PPL-11 lokasi: ' . $e->getMessage());

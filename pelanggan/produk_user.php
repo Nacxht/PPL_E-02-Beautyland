@@ -32,7 +32,7 @@ if($search != ''){
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Katalog Produk - BEAUTYLAND</title>
+    <title>Katalog Produk - Beautyland</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/sidebar.css">
@@ -212,11 +212,13 @@ if($search != ''){
         <div class="topbar-modern">
             <div class="header-text">
                 <h1>Produk Skincare</h1>
-                <p>Pilih produk terbaik untuk kulit cantikmu ✨</p>
+                <p>Pilih produk terbaik untuk kulit cantikmu</p>
             </div>
             <form method="GET" class="search-form">
                 <input type="text" name="search" placeholder="Cari produk skincare..." value="<?= htmlspecialchars($search); ?>">
-                <button type="submit">🔍</button>
+                <button type="submit" aria-label="Cari produk">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </button>
             </form>
         </div>
 
@@ -248,7 +250,7 @@ if($search != ''){
                 </div>
                 <?php endwhile; ?>
             <?php else: ?>
-                <div class="empty-state"><h3>Produk tidak ditemukan 😢</h3></div>
+                <div class="empty-state"><h3>Produk tidak ditemukan</h3></div>
             <?php endif; ?>
         </div>
     </div>

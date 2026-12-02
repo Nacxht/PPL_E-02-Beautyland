@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -36,7 +35,7 @@ try {
     if ($weight === false || $weight <= 0) {
         throw new RuntimeException('Konfigurasi berat pengiriman belum lengkap.');
     }
-    if ($courier === '' || !preg_match('/^[a-z:]+$/', $courier)) {
+    if ($courier === '' || !preg_match('/^[a-z0-9:&_-]+$/', $courier)) {
         $courier = 'jne';
     }
 
@@ -44,6 +43,8 @@ try {
     if (empty($layanan)) {
         throw new RuntimeException('Tidak ada tarif pengiriman tersedia.');
     }
+
+    simpanCacheTarifOngkir((int)$origin, (int)$destination, (int)$weight, $layanan);
 
     echo json_encode(['success' => true, 'data' => $layanan], JSON_UNESCAPED_UNICODE);
 } catch (InvalidArgumentException $e) {

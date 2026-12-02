@@ -2,16 +2,26 @@
 
 require_once __DIR__ . '/config.php';
 
+function muatApiKeyOngkir(): string
+{
+    $apiKey = trim((string)($_ENV['RAJAONGKIR_SHIPPING_COST_API_KEY'] ?? ''));
+    if ($apiKey === '') {
+        $apiKey = trim((string)($_ENV['RAJAONGKIR_API_KEY'] ?? ''));
+    }
+
+    if ($apiKey === '' || $apiKey === 'ISI_API_KEY_RAJAONGKIR') {
+        throw new RuntimeException('RAJAONGKIR_SHIPPING_COST_API_KEY (Shipping Cost) belum dikonfigurasi di .env.');
+    }
+
+    return $apiKey;
+}
+
 function muatKonfigurasiOngkir(): array
 {
-    $apiKey = trim((string)($_ENV['RAJAONGKIR_API_KEY'] ?? ''));
+    $apiKey = muatApiKeyOngkir();
     $originId = filter_var($_ENV['RAJAONGKIR_ORIGIN_ID'] ?? 0, FILTER_VALIDATE_INT);
     $weightGram = filter_var($_ENV['RAJAONGKIR_WEIGHT_GRAM'] ?? 1000, FILTER_VALIDATE_INT);
     $courier = strtolower(trim((string)($_ENV['RAJAONGKIR_COURIER'] ?? 'jne')));
-
-    if ($apiKey === '' || $apiKey === 'ISI_API_KEY_RAJAONGKIR') {
-        throw new RuntimeException('RAJAONGKIR_API_KEY belum dikonfigurasi di .env.');
-    }
 
     if ($originId === false || $originId <= 0) {
         throw new RuntimeException('RAJAONGKIR_ORIGIN_ID belum dikonfigurasi dengan benar di .env.');
@@ -21,7 +31,7 @@ function muatKonfigurasiOngkir(): array
         $weightGram = 1000;
     }
 
-    if ($courier === '' || !preg_match('/^[a-z:]+$/', $courier)) {
+    if ($courier === '' || !preg_match('/^[a-z0-9:&_-]+$/', $courier)) {
         $courier = 'jne';
     }
 
@@ -73,7 +83,7 @@ function hitungOngkir($origin, $destination, $weight, $courier = 'jne')
         throw new InvalidArgumentException('Data pengiriman tidak valid.');
     }
 
-    if (!preg_match('/^[a-z:]+$/', $courier)) {
+    if (!preg_match('/^[a-z0-9:&_-]+$/', $courier)) {
         throw new InvalidArgumentException('Kode kurir tidak valid.');
     }
 
@@ -148,8 +158,7 @@ function cariLokasiOngkir($keyword)
         throw new InvalidArgumentException('Kata kunci lokasi tidak valid.');
     }
 
-    $config = muatKonfigurasiOngkir();
-    $apiKey = trim((string)$config['api_key']);
+    $apiKey = muatApiKeyOngkir();
 
     $url = 'https://rajaongkir.komerce.id/api/v1/destination/domestic-destination?' . http_build_query([
         'search' => $keyword,
@@ -173,6 +182,10 @@ function cariLokasiOngkir($keyword)
     if ($response === false) {
         error_log('RajaOngkir lokasi cURL: ' . $error);
         throw new RuntimeException('Gagal mencari lokasi pengiriman.');
+    }
+
+    if ($httpCode === 404) {
+        return [];
     }
 
     if ($httpCode !== 200) {
@@ -203,6 +216,65 @@ function cariLokasiOngkir($keyword)
     return $lokasi;
 }
 
+function buatKunciCacheOngkir(int $origin, int $destination, int $weight): string
+{
+    return $origin . ':' . $destination . ':' . $weight;
+}
+
+function simpanCacheTarifOngkir(int $origin, int $destination, int $weight, array $layanan, int $ttlSeconds = 600): void
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        return;
+    }
+
+    if (!isset($_SESSION['ongkir_tarif_cache']) || !is_array($_SESSION['ongkir_tarif_cache'])) {
+        $_SESSION['ongkir_tarif_cache'] = [];
+    }
+
+    $key = buatKunciCacheOngkir($origin, $destination, $weight);
+    $_SESSION['ongkir_tarif_cache'][$key] = [
+        'expires_at' => time() + max(60, $ttlSeconds),
+        'layanan' => $layanan,
+    ];
+}
+
+function ambilCacheTarifOngkir(int $origin, int $destination, int $weight): ?array
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        return null;
+    }
+
+    $key = buatKunciCacheOngkir($origin, $destination, $weight);
+    $entry = $_SESSION['ongkir_tarif_cache'][$key] ?? null;
+    if (!is_array($entry)) {
+        return null;
+    }
+
+    if ((int)($entry['expires_at'] ?? 0) < time() || !is_array($entry['layanan'] ?? null)) {
+        unset($_SESSION['ongkir_tarif_cache'][$key]);
+        return null;
+    }
+
+    return $entry['layanan'];
+}
+
+function cariKecocokanTarifOngkir(array $layanan, string $courier, string $service, int $ongkir): ?array
+{
+    foreach ($layanan as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        $sameService = strcasecmp((string)($item['service'] ?? ''), $service) === 0;
+        $sameCourier = strcasecmp((string)($item['kode'] ?? ''), $courier) === 0 || strcasecmp((string)($item['kurir'] ?? ''), $courier) === 0;
+        $sameCost = isset($item['ongkir']) && (int)$item['ongkir'] === $ongkir;
+        if ($sameService && $sameCourier && $sameCost) {
+            return $item;
+        }
+    }
+
+    return null;
+}
+
 function validasiTarifOngkirTerpilih(int $destination, string $courier, string $service, int $ongkir): array
 {
     $config = muatKonfigurasiOngkir();
@@ -215,7 +287,7 @@ function validasiTarifOngkirTerpilih(int $destination, string $courier, string $
     }
 
     $courier = strtolower(trim($courier));
-    if ($courier === '' || !preg_match('/^[a-z:]+$/', $courier)) {
+    if ($courier === '' || !preg_match('/^[a-z0-9:&_-]+$/', $courier)) {
         $courier = $defaultCourier !== '' ? $defaultCourier : 'jne';
     }
 
@@ -224,14 +296,20 @@ function validasiTarifOngkirTerpilih(int $destination, string $courier, string $
         throw new InvalidArgumentException('Data ongkir tidak lengkap.');
     }
 
-    $layanan = hitungOngkir($origin, $destination, $weight, $courier);
-    foreach ($layanan as $item) {
-        $sameService = strcasecmp((string)$item['service'], $service) === 0;
-        $sameCourier = strcasecmp((string)$item['kode'], $courier) === 0 || strcasecmp((string)$item['kurir'], $courier) === 0;
-        $sameCost = (int)$item['ongkir'] === $ongkir;
-        if ($sameService && $sameCourier && $sameCost) {
-            return $item;
+    // Periksa cache tarif terverifikasi di session server-side terlebih dahulu untuk menghindari panggilan API berulang
+    $cachedLayanan = ambilCacheTarifOngkir((int)$origin, $destination, (int)$weight);
+    if (is_array($cachedLayanan)) {
+        $matchedFromCache = cariKecocokanTarifOngkir($cachedLayanan, $courier, $service, $ongkir);
+        if ($matchedFromCache !== null) {
+            return $matchedFromCache;
         }
+    }
+
+    $layanan = hitungOngkir($origin, $destination, $weight, $courier);
+    $matched = cariKecocokanTarifOngkir($layanan, $courier, $service, $ongkir);
+    if ($matched !== null) {
+        simpanCacheTarifOngkir((int)$origin, $destination, (int)$weight, $layanan);
+        return $matched;
     }
 
     throw new InvalidArgumentException('Tarif ongkir tidak valid atau sudah berubah. Silakan cek ongkir ulang.');

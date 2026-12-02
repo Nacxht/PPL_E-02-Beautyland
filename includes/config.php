@@ -9,12 +9,23 @@ if (!file_exists($envPath)) {
 $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 
 foreach ($lines as $line) {
-  if (str_starts_with(trim($line), '#')) {
+  $trimmed = trim($line);
+  if ($trimmed === '' || str_starts_with($trimmed, '#') || !str_contains($trimmed, '=')) {
     continue;
   }
 
-  [$key, $value] = explode('=', $line, 2);
-  $_ENV[trim($key)] = trim($value);
+  [$key, $value] = explode('=', $trimmed, 2);
+  $key = trim($key);
+  $value = trim($value);
+
+  if (
+    (str_starts_with($value, '"') && str_ends_with($value, '"')) ||
+    (str_starts_with($value, "'") && str_ends_with($value, "'"))
+  ) {
+    $value = substr($value, 1, -1);
+  }
+
+  $_ENV[$key] = $value;
 }
 
 define('HOSTNAME', $_ENV['DB_HOST'] ?? 'localhost');
