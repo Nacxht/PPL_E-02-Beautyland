@@ -13,12 +13,14 @@ Vanilla PHP 8.1+ (`mysqli`, `ext-curl`, `ext-json`) + MySQL 8.0 / MariaDB + Comp
 
 ## Database & Migrations
 
-- Base dump: `beauty_care (1).sql` (header says `beauty_care`, but the app connects to `beautyland`).
-- Import base schema, then run migrations in order:
-  1. `mysql -u root -e "CREATE DATABASE IF NOT EXISTS beautyland" && mysql -u root beautyland < "beauty_care (1).sql"`
-  2. `mysql -u root beautyland < database/migrations/20261126_add_midtrans_columns.sql`
-  3. `mysql -u root beautyland < database/migrations/20261126_add_stock_reservations_and_checkout_idempotency.sql`
-  4. `mysql -u root beautyland < database/migrations/20261202_update_pengiriman_and_drop_bukti.sql`
+- Migrasi schema awal: `database/migrations/20261008_initial_schema.sql`.
+- Buat database, lalu jalankan migrasi sesuai urutan berikut:
+  1. `mysql -u root -e "CREATE DATABASE IF NOT EXISTS beautyland"`
+  2. `mysql -u root beautyland < database/migrations/20261008_initial_schema.sql`
+  3. `mysql -u root beautyland < database/migrations/20261126_add_midtrans_columns.sql`
+  4. `mysql -u root beautyland < database/migrations/20261126_add_stock_reservations_and_checkout_idempotency.sql`
+  5. `mysql -u root beautyland < database/migrations/20261202_update_pengiriman_and_drop_bukti.sql`
+  6. `mysql -u root beautyland < database/migrations/20261202_drop_konsultasi_tables.sql`
 - **SQL dialect gotcha**: `20261202_update_pengiriman_and_drop_bukti.sql` uses MariaDB `ADD COLUMN IF NOT EXISTS` / `DROP COLUMN IF EXISTS` syntax, which errors on MySQL 8.0 unless rewritten.
 - **Legacy artifacts**: `transaksi.bukti_pembayaran` was dropped in the 2026-12-02 migration (`assets/bukti/` holds unused legacy files). `pelanggan/pengiriman_user.php` just redirects to `pelanggan/pesanan_user.php`.
 

@@ -4,7 +4,7 @@
 -- Referensi: dokumentasi integrasi Midtrans (Fase 3.1.1)
 --
 -- Prasyarat:
---   1. Schema dasar (beauty_care (1).sql) telah diimpor ke database `beautyland`.
+--   1. Migrasi schema awal (20261008_initial_schema.sql) telah dijalankan pada database `beautyland`.
 --   2. Migrasi Fase 2 (20261126_add_midtrans_columns.sql) telah dijalankan.
 --
 -- Database: beautyland (MySQL 8.0.30, InnoDB, utf8mb4_0900_ai_ci)
